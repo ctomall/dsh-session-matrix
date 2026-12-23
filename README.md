@@ -1,0 +1,116 @@
+# Session Matrix
+
+DeepSeek Harness（DSH）的原生 Host + Web 插件：把独立的普通 DSH 会话绑定为平级席位，在一个项目内协调席位、消息、任务、资料和评审。
+
+当前版本为 **v1.8.1**，插件包名为 `@local/dsh-session-matrix`（`private: true`，未发布到 npm）。
+
+> 本仓库是源码仓库，包含插件源码、Host/UI 测试、隔离验收脚本和插件文档。生产环境使用的 `evidence/`、本机 DSH profile、运行数据、构建产物和 tarball 不包含在仓库中；历史生产部署记录和内部运维资料也不包含在仓库中。
+
+## 功能
+
+- **多团体**：一项目一团体；每个团体拥有独立的项目目录、席位、绑定、任务、资料、消息、评审和自动调度。支持团体归档与恢复。
+- **席位与绑定**：绑定已有的普通顶层 DSH 会话，区分主控、评审席和成员；支持换绑、解绑、接管，以及人工控制和自动控制模式。主控在自动模式下可通过 `matrix_member` 创建独立普通会话并绑定为成员。
+- **定向消息与回执**：人工或 `matrix_send` 发送跨会话消息；记录“已交给 DSH、已入收件箱、已取走、已写入会话、轮次结束”等真实回执。同目标的自动消息进入持久化 FIFO 队列，支持逐条人工放行；重启后结果不明的消息标记为 `uncertain`，不自动重投。
+- **任务中心**：任务依赖、分派/重派、成员领取、提交报告、评审与验收、任务拆分、成果引用、被取代终态、陈旧健康告警和主控全局看板；支持自动派单、成员自动领取、自动评审流转。
+- **资料中心**：不可变文本修订、附件上传下载、修订撤回、版本历史和会话只读访问。任务可引用工作区文件，由 Host 记录 SHA-256 与字节数。
+- **DSH Timeline 只读映射**：任务可关联 Timeline 任务，Host 通过非激活投影读取标题和状态；不写入 Timeline、不唤醒会话、不会因 Timeline 完成而自动验收任务。
+- **Web 界面**：监控中心、任务中心、资料中心、关系中心、配置中心和项目团体管理。
+- **会话内“任务”入口**：普通会话头部的 View 标签行提供只读“任务”页；按当前 DSH 工作区的精确路径匹配团体，展示当前会话职责、本组进度和任务流程。未绑定、无工作区、无团体和归档状态都有明确提示。
+- **在线热更新**：发布清单支持版本、tarball 和 SHA-256 校验；DSH 启用 HMR 时可通过插件管理器在线替换 Host 与前端模块。
+- **权限与边界**：HTTP、上传、配置和 WebSocket 仅 owner 可访问；插件不修改 DSH 核心、默认模型或 Agent 预设，不使用子 Agent、子会话或 Workflow。
+
+完整行为说明见 [plugin/README.md](plugin/README.md)，详细接口与约束见 [plugin/docs/DETAIL.md](plugin/docs/DETAIL.md)。
+
+## 环境要求
+
+- DSH：`0.3.0-rc.2`（插件 `engines.dsh: ^0.3.0-rc.2`）
+- Node.js：本项目在 Node.js 24.22.3 下验证
+- pnpm：用于安装插件构建依赖和 UI 测试依赖
+- 可选：`dsh` CLI（用于隔离 E2E 和浏览器验收）；Playwright + Chromium（用于浏览器验收）
+
+## 构建与安装
+
+从仓库根目录执行：
+
+```sh
+cd plugin
+pnpm install
+pnpm run build
+pnpm run check
+pnpm pack --pack-destination ../dist
+```
+
+将生成的 tarball 安装到**专用的隔离 DSH profile**，不要指向生产 profile：
+
+```sh
+export DSH_HOME=/absolute/path/to/isolated-dsh-home
+dsh --profile matrix-test --from-default-profile web --dump-config
+dsh plugin --profile matrix-test add "$PWD/../dist/local-dsh-session-matrix-1.8.1.tgz"
+dsh --profile matrix-test --no-open --host 127.0.0.1 --port 0
+```
+
+打开 DSH Web UI 后，左侧会出现 **Session Matrix** 入口；普通会话头部的 View 标签行会出现只读 **任务** 标签。Host API 位于 `/session-matrix/api/v1`，WebSocket 位于 `/session-matrix/api/v1/stream`。
+
+也可以直接以插件目录的绝对路径安装，但需要先在 `plugin/` 下执行 `pnpm install --prod`，否则本地目录链接不会安装该目录自己的依赖。
+
+## 测试
+
+Host 测试（先完成上面的 `plugin/pnpm install`）：
+
+```sh
+node --test tests/*.test.mjs
+```
+
+当前基线：**136 项通过**。
+
+Web UI 的 jsdom 渲染测试：
+
+```sh
+cd ui-test
+pnpm install
+node --test *.test.mjs
+```
+
+当前基线：**18 项通过**。
+
+隔离 DSH 的 E2E 和真实 Chromium 验收脚本位于 `scripts/`，会使用确定性测试模型和临时 `DSH_HOME`。它们需要先构建 tarball，且本机已有 `dsh` CLI。示例：
+
+```sh
+node scripts/e2e.mjs
+node scripts/package-smoke.mjs
+node scripts/session-task-entry-acceptance.mjs
+```
+
+浏览器验收脚本需要设置 `MATRIX_PLAYWRIGHT_PATH` 指向可用的 Playwright 包，必要时通过 `MATRIX_CHROMIUM_EXECUTABLE` 指定 Chromium 可执行文件。所有验收脚本只应操作隔离的 `DSH_HOME`。
+
+## 目录
+
+```text
+.
+├── plugin/          # DSH Host + Web 插件包；含 README、CHANGELOG 和包内文档
+├── tests/           # Host 单元、工具、静态约束和桥接测试
+├── ui-test/         # jsdom Web UI 渲染测试
+├── tests-support/   # 隔离 E2E 使用的确定性测试辅助插件
+└── scripts/         # 隔离 DSH E2E、浏览器验收、打包和回滚脚本
+```
+
+## 关键文档
+
+- [插件完整说明](plugin/README.md)
+- [插件变更记录](plugin/CHANGELOG.md)
+- [详细接口与约束](plugin/docs/DETAIL.md)
+- [会话内“任务”入口重新设计（v1.8.1）](plugin/docs/SESSION-TASK-ENTRY-REDESIGN-v1.8.1.md)
+- [会话内“任务”入口（v1.8.0）](plugin/docs/SESSION-TASK-ENTRY-v1.8.0.md)
+- [DSH Timeline 只读映射（v1.8.0）](plugin/docs/TIMELINE-MAPPING-v1.8.0.md)
+- [任务终态、主控看板与陈旧清理（v1.7.0）](plugin/docs/BOARD-SUPERSEDE-v1.7.0.md)
+
+## 安全与数据说明
+
+- 插件的协调数据保存在 DSH 插件存储域中；删除插件或 profile 不会删除 DSH 会话本身。
+- 测试脚本使用隔离的 `DSH_HOME`，不会读取或写入生产 profile。
+- 自动模式在重启后会回到人工控制，未完成的自动投递标记为 `uncertain`，不会自动重放。
+- 本仓库不包含任何生产会话、消息、任务或凭据。请在本地环境中自行提供测试数据和 DSH 凭据。
+
+## 许可证
+
+本仓库尚未添加 `LICENSE` 文件，当前未授予开源许可证。如需开源或接受外部贡献，请先确定并添加许可证。

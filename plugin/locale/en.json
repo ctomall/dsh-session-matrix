@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Session Matrix",
+    "description": "Bind existing peer sessions as seats or let the primary create independent member sessions with a preset persona; appoint a primary, send directed messages, review receipts, and configure per-project automation, queues, timeouts, the monitor center, the task center, the docs center and the relations center.",
+    "detail": "docs/DETAIL.md"
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "name": "@local/dsh-session-matrix",
+  "version": "1.8.1",
+  "private": true,
+  "description": "Session Matrix: coordinate independent DSH sessions as peers.",
+  "type": "module",
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "host",
+    "src",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "CHANGELOG.md",
+    "README.md"
+  ],
+  "engines": {
+    "dsh": "^0.3.0-rc.2"
+  },
+  "dependencies": {
+    "ws": "8.23.2",
+    "zod": "4.6.6"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar",
+        "@deepseek-ai/dsh-client-ui-workspace"
+      ]
+    }
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "scripts": {
+    "build": "esbuild src/client.jsx --outfile=client.js --format=iife --platform=browser --target=es2022 --jsx=transform --jsx-factory=React.createElement --jsx-fragment=React.Fragment",
+    "check": "node --check index.js && node --check client.js && for f in host/*.js; do node --check \"$f\"; done"
+  }
+}

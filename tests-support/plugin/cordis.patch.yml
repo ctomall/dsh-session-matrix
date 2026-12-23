@@ -1,0 +1,3 @@
+- insert:
+    - id: session-matrix-test-helper
+      name: '@local/session-matrix-test-helper'

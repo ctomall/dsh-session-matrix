@@ -1,0 +1,12 @@
+node_modules/
+dist/
+evidence/
+.*-home/
+.env
+.env.*
+coverage/
+playwright-report/
+test-results/
+*.tgz
+*.log
+.DS_Store

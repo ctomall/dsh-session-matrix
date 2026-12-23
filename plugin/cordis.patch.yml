@@ -1,0 +1,3 @@
+- insert:
+    - id: session-matrix
+      name: '@local/dsh-session-matrix'
