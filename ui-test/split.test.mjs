@@ -52,7 +52,7 @@ test('parent task card shows split progress and children, while a leaf exposes t
 
   let loaded
   window.__ModuleLoader__ = { load(entry) { loaded = entry } }
-  window.eval(await readFile(new URL('../plugin/client.js', import.meta.url), 'utf8'))
+  window.eval(await readFile(new URL('../client.js', import.meta.url), 'utf8'))
   assert.ok(loaded)
   const plugin = loaded.factory(name => {
     if (name === 'react') return React

@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import { mkdtemp, readFile, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DshBridge } from '../plugin/host/bridge.js'
-import { MatrixHub } from '../plugin/host/groups.js'
-import { MemoryStore } from '../plugin/host/store.js'
+import { DshBridge } from '../host/bridge.js'
+import { MatrixHub } from '../host/groups.js'
+import { MemoryStore } from '../host/store.js'
 
 let sequence = 0
 const nextOp = () => `op-v180-${++sequence}`
@@ -212,7 +212,7 @@ test('session task entry is scoped to the current workspace group and is read-on
     assert.equal(archived.group.id, b.groupId)
     assert.deepEqual(archived.tasks, [])
 
-    const http = await readFile(new URL('../plugin/host/http.js', import.meta.url), 'utf8')
+    const http = await readFile(new URL('../host/http.js', import.meta.url), 'utf8')
     assert.match(http, /path === '\/session-tasks'/)
     assert.match(http, /this\.service\.sessionTaskView\(sessionId\)/)
   } finally {

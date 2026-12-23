@@ -3,6 +3,14 @@
   "version": "1.8.1",
   "private": true,
   "description": "Session Matrix: coordinate independent DSH sessions as peers.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ctomall/dsh-session-matrix.git"
+  },
+  "homepage": "https://github.com/ctomall/dsh-session-matrix#readme",
+  "bugs": {
+    "url": "https://github.com/ctomall/dsh-session-matrix/issues"
+  },
   "type": "module",
   "main": "./index.js",
   "exports": {

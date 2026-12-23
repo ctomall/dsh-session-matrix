@@ -1,5 +1,5 @@
-import { MatrixService } from '../plugin/host/service.js'
-import { MemoryStore } from '../plugin/host/store.js'
+import { MatrixService } from '../host/service.js'
+import { MemoryStore } from '../host/store.js'
 
 // Deterministic reproduction of the v1.2.2 cross-window budget defect.
 // Window limit: 2 automatic external followups. A is delivered in window 1,

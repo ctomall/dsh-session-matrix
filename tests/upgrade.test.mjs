@@ -9,7 +9,7 @@ import {
   compareVersions,
   isNewerVersion,
   PACKAGE_NAME,
-} from '../plugin/host/upgrade.js'
+} from '../host/upgrade.js'
 
 const VERSION = '1.2.7'
 const NEW_VERSION = '1.2.8'

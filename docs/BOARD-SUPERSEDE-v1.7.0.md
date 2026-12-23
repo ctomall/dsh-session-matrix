@@ -106,6 +106,6 @@
 
 - Host：`node --test tests/*.test.mjs`
 - UI：`cd ui-test && node --test *.test.mjs`
-- 构建：`cd plugin && npm run check && npm run build`
+- 构建：`npm run check && npm run build`
 - 本轮新增 `tests/v170.test.mjs` 覆盖：supersede 终态/元数据/审计、依赖解锁、手动/自动领取、评审验收不受破坏、activeAssignment/activeWork、主控全局 board、matrix_board 筛选与权限、跨团体隔离、陈旧/疑似覆盖派生、阈值配置、supersede 权限/原因/replacedBy 校验、父子任务汇总、tool schema 注册、persona 补写、工作区文件 SHA-256 与路径逃逸拒绝。
 - UI 新增覆盖：健康面板/任务页告警/被取代卡片/owner 清理、关系页编辑人设、成果文件 modal。

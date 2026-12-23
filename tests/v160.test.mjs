@@ -4,11 +4,11 @@ import { createHash } from 'node:crypto'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DshBridge } from '../plugin/host/bridge.js'
-import { MatrixService } from '../plugin/host/service.js'
-import { MatrixHub } from '../plugin/host/groups.js'
-import { MemoryStore } from '../plugin/host/store.js'
-import { MatrixUpgradeManager, PACKAGE_NAME } from '../plugin/host/upgrade.js'
+import { DshBridge } from '../host/bridge.js'
+import { MatrixService } from '../host/service.js'
+import { MatrixHub } from '../host/groups.js'
+import { MemoryStore } from '../host/store.js'
+import { MatrixUpgradeManager, PACKAGE_NAME } from '../host/upgrade.js'
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
 

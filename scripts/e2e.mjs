@@ -13,7 +13,7 @@ const VERSION = process.env.MATRIX_VERSION || '1.7.0'
 const TARBALL = process.env.MATRIX_TARBALL || resolve(ROOT, `dist/local-dsh-session-matrix-${VERSION}.tgz`)
 const HELPER = resolve(ROOT, 'tests-support/plugin')
 const EVIDENCE = resolve(ROOT, `evidence/v${VERSION}/e2e-results.json`)
-const { WebSocket } = createRequire(new URL('../plugin/package.json', import.meta.url))('ws')
+const { WebSocket } = createRequire(new URL('../package.json', import.meta.url))('ws')
 
 const steps = []
 let opSeq = 0

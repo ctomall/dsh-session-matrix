@@ -158,7 +158,7 @@ DSH 侧接口：`sessionController.projections({ sessionId }, signal)`。这是 
 ## 9. 测试与证据
 
 - Host 全套：`node --test tests/*.test.mjs`（136 项通过；v1.8.0 新增 `tests/timeline-mapping.test.mjs` 8 项，覆盖引用写入/解析、只读不回写、验收权、权限/校验/冲突、逐引用失败与解绑边界、`matrix_state`/`matrix_board` 回读、重载兼容、DshBridge 只读投影裁剪与不可用分支）。
-- UI 构建/检查：`cd plugin && npm run build && npm run check` 通过；jsdom Web UI 全套 `cd ui-test && node --test *.test.mjs` 15 项通过（含并行进行的会话任务入口改版测试）。
+- UI 构建/检查：`npm run build && npm run check` 通过；jsdom Web UI 全套 `cd ui-test && node --test *.test.mjs` 15 项通过（含并行进行的会话任务入口改版测试）。
 - 隔离包冒烟：`MATRIX_VERSION=1.8.0 node scripts/package-smoke.mjs` 通过（全新隔离 DSH_HOME 安装 1.8.0 tarball、Host 激活无警告、owner bootstrap 200、客户端模块加载）。
 - 证据目录：`evidence/v1.8.0/`：`unit-tests.log`（136 通过）、`ui-tests.log`（15 通过）、`build.log`、`check.log`、`package-smoke.log`、`package-smoke.json`。
 - 未验证边界：真实 DSH Timeline 插件在运行时启用/禁用切换下的端到端交互未在本任务中重跑；本任务使用真实安装的 DSH 0.3.0-rc.2 投影 API 契约和单元级假桥验证，未修改 DSH 核心。真实生产 profile 未安装、未热更新、未读取/写生产数据。

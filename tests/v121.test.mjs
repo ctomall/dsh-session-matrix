@@ -1,8 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { MatrixService } from '../plugin/host/service.js'
-import { DshBridge } from '../plugin/host/bridge.js'
-import { MemoryStore } from '../plugin/host/store.js'
+import { MatrixService } from '../host/service.js'
+import { DshBridge } from '../host/bridge.js'
+import { MemoryStore } from '../host/store.js'
 
 let sequence = 0
 const op = () => `op-v121-${++sequence}`

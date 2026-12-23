@@ -6,7 +6,7 @@ import { basename, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const PLUGIN = resolve(ROOT, 'plugin')
+const PLUGIN = ROOT
 const DIST = resolve(ROOT, 'dist')
 const RELEASE_FILE = resolve(DIST, 'session-matrix-release.json')
 const VERSION = process.env.MATRIX_VERSION || JSON.parse(await readFile(resolve(PLUGIN, 'package.json'), 'utf8')).version
@@ -18,7 +18,7 @@ function sha256(bytes) {
 }
 
 const manifest = JSON.parse(await readFile(resolve(PLUGIN, 'package.json'), 'utf8'))
-assert.equal(manifest.version, VERSION, `plugin/package.json version must be ${VERSION}`)
+assert.equal(manifest.version, VERSION, `package.json version must be ${VERSION}`)
 assert.equal(manifest.name, '@local/dsh-session-matrix')
 const info = await stat(TARBALL).catch(() => null)
 assert.ok(info?.isFile(), `Release tarball not found: ${TARBALL}`)

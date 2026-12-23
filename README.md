@@ -19,7 +19,7 @@ DeepSeek Harness（DSH）的原生 Host + Web 插件：把独立的普通 DSH �
 - **在线热更新**：发布清单支持版本、tarball 和 SHA-256 校验；DSH 启用 HMR 时可通过插件管理器在线替换 Host 与前端模块。
 - **权限与边界**：HTTP、上传、配置和 WebSocket 仅 owner 可访问；插件不修改 DSH 核心、默认模型或 Agent 预设，不使用子 Agent、子会话或 Workflow。
 
-完整行为说明见 [plugin/README.md](plugin/README.md)，详细接口与约束见 [plugin/docs/DETAIL.md](plugin/docs/DETAIL.md)。
+完整行为说明见 [docs/PLUGIN.md](docs/PLUGIN.md)，详细接口与约束见 [docs/DETAIL.md](docs/DETAIL.md)。
 
 ## 环境要求
 
@@ -33,11 +33,10 @@ DeepSeek Harness（DSH）的原生 Host + Web 插件：把独立的普通 DSH �
 从仓库根目录执行：
 
 ```sh
-cd plugin
 pnpm install
 pnpm run build
 pnpm run check
-pnpm pack --pack-destination ../dist
+pnpm pack --pack-destination dist
 ```
 
 将生成的 tarball 安装到**专用的隔离 DSH profile**，不要指向生产 profile：
@@ -45,17 +44,17 @@ pnpm pack --pack-destination ../dist
 ```sh
 export DSH_HOME=/absolute/path/to/isolated-dsh-home
 dsh --profile matrix-test --from-default-profile web --dump-config
-dsh plugin --profile matrix-test add "$PWD/../dist/local-dsh-session-matrix-1.8.1.tgz"
+dsh plugin --profile matrix-test add "$PWD/dist/local-dsh-session-matrix-1.8.1.tgz"
 dsh --profile matrix-test --no-open --host 127.0.0.1 --port 0
 ```
 
 打开 DSH Web UI 后，左侧会出现 **Session Matrix** 入口；普通会话头部的 View 标签行会出现只读 **任务** 标签。Host API 位于 `/session-matrix/api/v1`，WebSocket 位于 `/session-matrix/api/v1/stream`。
 
-也可以直接以插件目录的绝对路径安装，但需要先在 `plugin/` 下执行 `pnpm install --prod`，否则本地目录链接不会安装该目录自己的依赖。
+也可以直接以仓库目录的绝对路径安装，但需要先在仓库根目录执行 `pnpm install --prod`，否则本地目录链接不会安装该目录自己的依赖。
 
 ## 测试
 
-Host 测试（先完成上面的 `plugin/pnpm install`）：
+Host 测试（先完成上面的 `pnpm install`）：
 
 ```sh
 node --test tests/*.test.mjs
@@ -87,7 +86,12 @@ node scripts/session-task-entry-acceptance.mjs
 
 ```text
 .
-├── plugin/          # DSH Host + Web 插件包；含 README、CHANGELOG 和包内文档
+├── index.js         # Host 插件入口
+├── host/            # Host API、状态、桥接和自动调度
+├── client.js        # Web 客户端构建产物
+├── src/             # Web 客户端 JSX 源码
+├── locale/          # 插件标题、描述和图标资源
+├── docs/            # 插件详细说明与设计文档
 ├── tests/           # Host 单元、工具、静态约束和桥接测试
 ├── ui-test/         # jsdom Web UI 渲染测试
 ├── tests-support/   # 隔离 E2E 使用的确定性测试辅助插件
@@ -96,13 +100,13 @@ node scripts/session-task-entry-acceptance.mjs
 
 ## 关键文档
 
-- [插件完整说明](plugin/README.md)
-- [插件变更记录](plugin/CHANGELOG.md)
-- [详细接口与约束](plugin/docs/DETAIL.md)
-- [会话内“任务”入口重新设计（v1.8.1）](plugin/docs/SESSION-TASK-ENTRY-REDESIGN-v1.8.1.md)
-- [会话内“任务”入口（v1.8.0）](plugin/docs/SESSION-TASK-ENTRY-v1.8.0.md)
-- [DSH Timeline 只读映射（v1.8.0）](plugin/docs/TIMELINE-MAPPING-v1.8.0.md)
-- [任务终态、主控看板与陈旧清理（v1.7.0）](plugin/docs/BOARD-SUPERSEDE-v1.7.0.md)
+- [详细行为说明](docs/PLUGIN.md)
+- [变更记录](CHANGELOG.md)
+- [详细接口与约束](docs/DETAIL.md)
+- [会话内“任务”入口重新设计（v1.8.1）](docs/SESSION-TASK-ENTRY-REDESIGN-v1.8.1.md)
+- [会话内“任务”入口（v1.8.0）](docs/SESSION-TASK-ENTRY-v1.8.0.md)
+- [DSH Timeline 只读映射（v1.8.0）](docs/TIMELINE-MAPPING-v1.8.0.md)
+- [任务终态、主控看板与陈旧清理（v1.7.0）](docs/BOARD-SUPERSEDE-v1.7.0.md)
 
 ## 安全与数据说明
 

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 
-const PLUGIN = new URL('../plugin/', import.meta.url).pathname
+const PLUGIN = new URL('../', import.meta.url).pathname
 
 async function hostFiles() {
   const out = []

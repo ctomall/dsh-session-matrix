@@ -90,14 +90,13 @@ v1.3.1 修复“任务已经验收通过但仍停留在待复核列”的状态�
 
 ## 安装（隔离测试环境）
 
-先构建并打包：
+在仓库根目录构建并打包：
 
 ```sh
-cd plugin
 pnpm install
 pnpm run build
 pnpm run check
-pnpm pack --pack-destination ../dist
+pnpm pack --pack-destination dist
 ```
 
 在一个**专用测试 DSH profile**安装，不要指向生产 profile：

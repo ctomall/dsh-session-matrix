@@ -4,9 +4,9 @@ import { createHash } from 'node:crypto'
 import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { MatrixHub } from '../plugin/host/groups.js'
-import { MatrixService } from '../plugin/host/service.js'
-import { MemoryStore } from '../plugin/host/store.js'
+import { MatrixHub } from '../host/groups.js'
+import { MatrixService } from '../host/service.js'
+import { MemoryStore } from '../host/store.js'
 
 let sequence = 0
 const nextOp = () => `op-v170-${++sequence}`
@@ -532,14 +532,14 @@ test('matrix_state and matrix_board stay inside the active group and never leak 
 })
 
 test('matrix_board and matrix_task supersede schemas are registered for bound agents', async () => {
-  const tools = await readFile(new URL('../plugin/host/tools.js', import.meta.url), 'utf8')
+  const tools = await readFile(new URL('../host/tools.js', import.meta.url), 'utf8')
   assert.match(tools, /name: 'matrix_board'/)
   assert.match(tools, /register\(define\(BOARD_TOOL\)\)/)
   assert.match(tools, /enum: \[[^\]]*'split', 'report', 'supersede', 'setExternalRefs'\]/)
   assert.match(tools, /reason: \{ type: 'string'/)
   assert.match(tools, /replacedBy: \{ type: 'string'/)
   assert.match(tools, /reason: args\?\.reason, replacedBy: args\?\.replacedBy/)
-  const docs = await readFile(new URL('../plugin/host/service.js', import.meta.url), 'utf8')
+  const docs = await readFile(new URL('../host/service.js', import.meta.url), 'utf8')
   assert.match(docs, /async agentBoard\(sessionId, args = \{\}\)/)
 })
 

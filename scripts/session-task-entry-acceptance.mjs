@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const HOME = resolve(ROOT, '.session-task-entry-home')
 const PROFILE = 'matrix-task-entry'
-const VERSION = process.env.MATRIX_VERSION || JSON.parse(await readFile(resolve(ROOT, 'plugin/package.json'), 'utf8')).version
+const VERSION = process.env.MATRIX_VERSION || JSON.parse(await readFile(resolve(ROOT, 'package.json'), 'utf8')).version
 const TARBALL = resolve(process.env.MATRIX_TARBALL || resolve(ROOT, `dist/local-dsh-session-matrix-${VERSION}.tgz`))
 const HELPER = resolve(ROOT, 'tests-support/plugin')
 const EVIDENCE_DIR = resolve(ROOT, `evidence/v${VERSION}`)

@@ -6,7 +6,7 @@ import { dirname, join, resolve } from 'node:path'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const HOME = resolve(ROOT, '.package-smoke-home')
-const VERSION = process.env.MATRIX_VERSION || JSON.parse(await readFile(resolve(ROOT, 'plugin/package.json'), 'utf8')).version
+const VERSION = process.env.MATRIX_VERSION || JSON.parse(await readFile(resolve(ROOT, 'package.json'), 'utf8')).version
 const TARBALL = process.env.MATRIX_TARBALL || resolve(ROOT, `dist/local-dsh-session-matrix-${VERSION}.tgz`)
 const EVIDENCE = resolve(ROOT, `evidence/v${VERSION}/package-smoke.json`)
 const sleep = ms => new Promise(resolvePromise => setTimeout(resolvePromise, ms))

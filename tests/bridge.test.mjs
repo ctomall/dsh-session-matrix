@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { DshBridge } from '../plugin/host/bridge.js'
+import { DshBridge } from '../host/bridge.js'
 
 test('session summaries expose only the token usage projection and never leak projection internals', async () => {
   const bridge = new DshBridge({

@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import { mkdtemp, mkdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { MatrixHub } from '../plugin/host/groups.js'
-import { MatrixService } from '../plugin/host/service.js'
-import { MemoryStore } from '../plugin/host/store.js'
+import { MatrixHub } from '../host/groups.js'
+import { MatrixService } from '../host/service.js'
+import { MemoryStore } from '../host/store.js'
 
 let sequence = 0
 const nextOp = () => `op-v133-${++sequence}`
