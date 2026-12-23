@@ -48,6 +48,14 @@ dsh plugin --profile matrix-test add "$PWD/dist/local-dsh-session-matrix-1.8.1.t
 dsh --profile matrix-test --no-open --host 127.0.0.1 --port 0
 ```
 
+也可以直接使用 GitHub 地址安装（仓库根目录即 DSH 组合包，仓库已包含构建好的 `client.js`）：
+
+```sh
+dsh plugin --profile matrix-test add 'https://github.com/ctomall/dsh-session-matrix'
+```
+
+在 DSH Web 的插件管理页面添加同一 Git 仓库地址也可。
+
 打开 DSH Web UI 后，左侧会出现 **Session Matrix** 入口；普通会话头部的 View 标签行会出现只读 **任务** 标签。Host API 位于 `/session-matrix/api/v1`，WebSocket 位于 `/session-matrix/api/v1/stream`。
 
 也可以直接以仓库目录的绝对路径安装，但需要先在仓库根目录执行 `pnpm install --prod`，否则本地目录链接不会安装该目录自己的依赖。
