@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const HOME = resolve(ROOT, '.package-smoke-home')
-const VERSION = process.env.MATRIX_VERSION || JSON.parse(await readFile(resolve(ROOT, 'package.json'), 'utf8')).version
+const VERSION = process.env.MATRIX_VERSION || JSON.parse(await readFile(resolve(ROOT, 'plugin/package.json'), 'utf8')).version
 const TARBALL = process.env.MATRIX_TARBALL || resolve(ROOT, `dist/local-dsh-session-matrix-${VERSION}.tgz`)
 const EVIDENCE = resolve(ROOT, `evidence/v${VERSION}/package-smoke.json`)
+const DSH_VERSION = process.env.DSH_VERSION || (spawnSync('dsh', ['--version'], { encoding: 'utf8' }).stdout || '').trim() || 'unknown'
 const sleep = ms => new Promise(resolvePromise => setTimeout(resolvePromise, ms))
 
 function assertInside(parent, child) {
@@ -85,7 +86,7 @@ try {
   assert.match(bundleText, /Session Matrix/)
   await mkdir(dirname(EVIDENCE), { recursive: true })
   await writeFile(EVIDENCE, JSON.stringify({
-    ok: true, at: new Date().toISOString(), dshVersion: '0.3.0-rc.2',
+    ok: true, at: new Date().toISOString(), dshVersion: DSH_VERSION,
     tarball: TARBALL,
     verified: ['fresh isolated DSH_HOME', `v${VERSION} tarball installed package version ${VERSION}`, 'ws and zod resolved', 'Host entry activated without warnings', 'owner bootstrap returned 200', 'client module is present in the page and served'],
     notVerified: ['production profile installation'],
