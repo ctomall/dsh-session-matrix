@@ -17,7 +17,7 @@ const SEND_OUTPUT = {
 const STATE_TOOL = {
   name: 'matrix_state',
   host: 'independent',
-  description: 'Read this session’s current Session Matrix seat, role, persona, active peers and assigned task summary. activeAssignment means a non-superseded assignment on a non-terminal task; activeWork is the narrower set that blocks claiming (open/in_progress/blocked, not accepted, not a split parent). Terminal done/cancelled/superseded tasks never show activeWork or activeAssignment. The primary additionally receives the whole current group’s board summary plus unfinished, activeWork, pendingAcceptance and stale task sections; use matrix_board for filtered full results. The designated review seat also sees reviewTasks awaiting decision. The owner manages bindings; the primary may provision a new member session through matrix_member in automatic mode.',
+  description: 'Read this session’s current Session Matrix seat, role, persona, active peers and assigned task summary. claimableTasks lists unassigned open tasks with settled dependencies that this seat may claim, filtered by its seat label/role; use matrix_task action=claim with a taskId from this list to claim one. activeAssignment means a non-superseded assignment on a non-terminal task; activeWork is the narrower set that blocks claiming (open/in_progress/blocked, not accepted, not a split parent). Terminal done/cancelled/superseded tasks never show activeWork or activeAssignment. The primary additionally receives the whole current group’s board summary plus unfinished, activeWork, pendingAcceptance and stale task sections; use matrix_board for filtered full results. The designated review seat also sees reviewTasks awaiting decision. The owner manages bindings; the primary may provision a new member session through matrix_member in automatic mode.',
   parameters: { type: 'object', properties: {}, additionalProperties: false },
   output: STATE_OUTPUT,
   async execute(_args, exec) {
@@ -137,7 +137,7 @@ const DOC_TOOL = {
 const TASK_TOOL = {
   name: 'matrix_task',
   host: 'independent',
-  description: 'Create, dispatch, reassign, claim, accept, split, report or supersede Session Matrix tasks, or link read-only DSH Timeline references. Only the primary may create, dispatch, reassign, split, supersede or setExternalRefs; a member may claim one unassigned open task with settled dependencies during a Matrix-anchored turn, and may report only an active assignment to its seat. Idle members may also be assigned tasks automatically by the Host in auto mode. The designated review seat may accept a task in review after review; that is the only agent-side acceptance. The human owner may also accept or return. A primary may create and dispatch in one call by passing seatId. When seatId is omitted on create, the server tries to infer the unique bound non-primary seat whose label prefixes the title; set autoDispatch:false to skip that immediate inference (automatic member claiming still applies in auto mode). The primary can dispatch from a directly prompted turn even without an existing Matrix message chain. A new assignment always returns acceptance to pending. Splitting replaces a top-level task with a parent container and 2-20 independently assigned/accepted subtasks; the parent derives status and acceptance from them and is not directly dispatchable, claimable or reviewable. action=supersede requires a reason and records the actor/time plus optional replacedBy task id; superseded tasks are terminal, count as settled for dependencies and auto-claim, and never count as active work. It does not accept work; acceptance remains with the reviewer/owner. externalRefs link a Matrix task to a DSH Timeline task in a session bound to this group; the Host reads the Timeline title/status for display only and never writes to or accepts from Timeline.',
+  description: 'Create, dispatch, reassign, claim, accept, split, report or supersede Session Matrix tasks, or link read-only DSH Timeline references. Only the primary may create, dispatch, reassign, split, supersede or setExternalRefs; a member may claim one unassigned open task with settled dependencies in any active bound turn, and may report only an active assignment to its seat. A task may declare requiredRole (matched to a seat label); members may claim only tasks that target them or whose requiredRole matches their seat label, and matrix_state.claimableTasks lists the matching pool. Idle members may also be assigned matching tasks automatically by the Host in auto mode. The designated review seat may accept a task in review after review; that is the only agent-side acceptance. The human owner may also accept or return. A primary may create and dispatch in one call by passing seatId. When seatId is omitted on create, the server tries to infer the unique bound non-primary seat whose label prefixes the title or matches requiredRole; set autoDispatch:false to skip that immediate inference (automatic member claiming still applies in auto mode). The primary can dispatch from a directly prompted turn even without an existing Matrix message chain. A new assignment always returns acceptance to pending. Splitting replaces a top-level task with a parent container and 2-20 independently assigned/accepted subtasks; the parent derives status and acceptance from them and is not directly dispatchable, claimable or reviewable. action=report accepts report text; a member submitting status=review must include it. The report is stored on the task immediately, appears on the task board and in the reviewer handoff, so the primary does not need to relay it. action=supersede requires a reason and records the actor/time plus optional replacedBy task id; superseded tasks are terminal, count as settled for dependencies and auto-claim, and never count as active work. It does not accept work; acceptance remains with the reviewer/owner. externalRefs link a Matrix task to a DSH Timeline task in a session bound to this group; the Host reads the Timeline title/status for display only and never writes to or accepts from Timeline.',
   parameters: {
     type: 'object',
     properties: {
@@ -155,6 +155,7 @@ const TASK_TOOL = {
             title: { type: 'string', description: 'Subtask title.' },
             description: { type: 'string', description: 'Optional subtask description.' },
             seatId: { type: 'string', description: 'Optional target seat to dispatch the subtask immediately.' },
+            requiredRole: { type: 'string', maxLength: 80, description: 'Optional seat-label role required to claim this subtask.' },
           },
           required: ['title'],
           additionalProperties: false,
@@ -162,6 +163,7 @@ const TASK_TOOL = {
         description: 'For split only: 2-20 subtask specs. Each becomes a child task; a spec with seatId is created and dispatched immediately.',
       },
       taskId: { type: 'string', description: 'Task id for dispatch, reassign, claim, accept, report or supersede. Omit on claim to take the oldest claimable task allowed for this seat; accept and supersede require a task id.' },
+      requiredRole: { type: 'string', maxLength: 80, description: 'For create: optional seat label/role required to claim the task. Members claiming or auto-claiming must match this role; an explicit seatId still dispatches directly.' },
       externalRefs: {
         type: 'array',
         items: {
@@ -183,6 +185,7 @@ const TASK_TOOL = {
       seatId: { type: 'string', description: 'Target seat id for create, dispatch or reassign. When present on create, the task is created and dispatched immediately.' },
       autoDispatch: { type: 'boolean', description: 'For create only: default true. When seatId is omitted, infer the unique bound non-primary seat whose label prefixes the title. Set false to leave the task unassigned.' },
       text: { type: 'string', description: 'Optional message text for create-with-dispatch, dispatch or reassign.' },
+      report: { type: 'string', maxLength: 8000, description: 'For report: the member’s own progress or completion report. Required when a member reports status=review; it is written directly to the task board and reviewer handoff.' },
       taskVersion: { type: 'integer', description: 'Optional task version guard for dispatch, reassign or review-seat accept.' },
       docRefs: {
         type: 'array',
@@ -230,7 +233,8 @@ const TASK_TOOL = {
         subtasks: args?.subtasks,
         taskId: args?.taskId, status: args?.status, artifactRefs: args?.artifactRefs,
         externalRefs: args?.externalRefs,
-        seatId: args?.seatId, autoDispatch: args?.autoDispatch, text: args?.text,
+        seatId: args?.seatId, requiredRole: args?.requiredRole, autoDispatch: args?.autoDispatch, text: args?.text,
+        report: args?.report,
         taskVersion: args?.taskVersion, docRefs: args?.docRefs,
         reason: args?.reason, replacedBy: args?.replacedBy,
       },

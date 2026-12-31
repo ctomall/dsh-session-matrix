@@ -336,7 +336,7 @@ try {
     const seat = snap.seats.find(item => item.id === newSeatId)
     await command(groupId, 'task.dispatch', {
       taskId: task.taskId, seatId: newSeatId,
-      text: `请处理并在完成后报告。[[task_report ${JSON.stringify({ taskId: task.taskId, status: 'review' })}]]`,
+      text: `请处理并在完成后报告。[[task_report ${JSON.stringify({ taskId: task.taskId, status: 'review', report: '新成员任务已完成，提交评审。' })}]]`,
     }, { matrixRevision: snap.matrix.revision, bindingEpoch: seat.bindingEpoch })
     const reviewed = await waitFor('new member task report changes the task to review', async () => {
       const current = await bootstrap(groupId)

@@ -75,6 +75,10 @@ function compactSnapshotTask(task) {
     status: task.status,
     acceptance: task.acceptance,
     version: task.version,
+    requiredRole: task.requiredRole ?? null,
+    reports: Array.isArray(task.reports) ? task.reports.slice(-10) : [],
+    latestReport: Array.isArray(task.reports) && task.reports.length ? task.reports[task.reports.length - 1] : null,
+    reportCount: Array.isArray(task.reports) ? task.reports.length : 0,
     dependencies: task.dependencies ?? [],
     assignments: (task.assignments ?? []).map(assignment => ({
       id: assignment.id,

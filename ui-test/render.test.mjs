@@ -726,6 +726,40 @@ test('task health, superseded terminal state and owner cleanup are visible and a
   window.close()
 })
 
+test('the task board shows required role and member reports without a primary relay', async () => {
+  const snapshot = structuredClone(fixture)
+  const task = snapshot.tasks.find(item => item.id === 'task_1')
+  task.requiredRole = '研究席位'
+  task.reports = [{
+    id: 'report_board_1', at: '2026-12-17T01:10:00.000Z', seatId: 'seat_member', seatLabel: '研究席位',
+    actor: 'member', status: 'review', text: '接口表已核对，缺口清单已提交。', taskVersion: 3,
+  }]
+  task.latestReport = task.reports[0]
+  task.reportCount = 1
+  const { window, requests, root } = await mountMatrixPage(snapshot)
+  const click = async label => {
+    const normalized = value => value.replace(/\s+/g, '')
+    const button = [...document.querySelectorAll('button')].find(item => normalized(item.textContent.trim()) === normalized(label))
+    assert.ok(button, `button ${label} should exist`)
+    await act(async () => { button.dispatchEvent(new window.MouseEvent('click', { bubbles: true })); await tick(40) })
+  }
+  await click('任务')
+  const card = [...document.querySelectorAll('.sm-task')].find(item => item.textContent.includes('核对接口'))
+  assert.ok(card)
+  assert.match(card.textContent, /负责职务\s*研究席位/)
+  assert.match(card.textContent, /成员汇报（1）/)
+  assert.match(card.textContent, /接口表已核对，缺口清单已提交。/)
+  const roleButton = [...card.querySelectorAll('button')].find(item => item.textContent.trim() === '设置职务')
+  assert.ok(roleButton)
+  await act(async () => { roleButton.dispatchEvent(new window.MouseEvent('click', { bubbles: true })); await tick(30) })
+  const modal = document.querySelector('.sm-modal')
+  assert.ok(modal)
+  assert.match(modal.textContent, /设置负责职务/)
+  assert.equal(modal.querySelector('input[name="requiredRole"]')?.value, '研究席位')
+  await act(async () => root.unmount())
+  window.close()
+})
+
 test('the relationship page can edit a bound seat persona without recreating a session', async () => {
   const snapshot = structuredClone(fixture)
   const { window, requests, root } = await mountMatrixPage(snapshot)

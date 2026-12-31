@@ -35,6 +35,9 @@ function makeTask(overrides = {}) {
     createdAt: at,
     updatedAt: at,
     subtaskProgress: null,
+    requiredRole: null,
+    latestReport: null,
+    reportCount: 0,
     ...overrides,
   }
 }
@@ -271,6 +274,47 @@ test('the task entry gives the reviewer the pending review queue', async () => {
   assert.match(current[0].textContent, /复核接口文档/)
   assert.match(current[0].textContent, /待验收/)
   assert.ok(mounted.container.querySelector('.stv-stage.review .stv-card.current'), 'the current reviewer task should stay in the review lane')
+  await act(async () => mounted.root.unmount())
+  mounted.window.close()
+})
+
+test('the task entry shows the required role, matching claimable work and the member report', async () => {
+  const report = {
+    id: 'report_1', at: '2026-12-22T03:00:00.000Z', seatId: 'seat_member', seatLabel: '后端',
+    actor: 'member', status: 'review', text: '接口重试已修复，补上了回归测试。', taskVersion: 3,
+  }
+  const view = baseView({
+    tasks: [
+      makeTask({
+        taskId: 'task_report', title: '修复接口重试', status: 'review', requiredRole: '后端',
+        assignees: [{ seatId: 'seat_member', label: '后端' }], assigneeSeatIds: ['seat_member'],
+        activeAssignments: [{ assignmentId: 'assign_report', seatId: 'seat_member', seatLabel: '后端' }],
+        activeAssignment: true, activeWork: false, unassigned: false, pendingAcceptance: true,
+        latestReport: report, reportCount: 1,
+      }),
+      makeTask({
+        taskId: 'task_role_open', title: '后端接口优化', status: 'open', requiredRole: '后端',
+        unassigned: true,
+      }),
+      makeTask({
+        taskId: 'task_other_role', title: '前端组件优化', status: 'open', requiredRole: '前端',
+        unassigned: true,
+      }),
+    ],
+  })
+  const mounted = await mountTaskView(view)
+  const text = visibleText(mounted.container)
+  assert.match(text, /负责职务\s*后端/)
+  assert.match(text, /最新成员汇报 · 后端/)
+  assert.match(text, /接口重试已修复，补上了回归测试。/)
+  assert.match(text, /职务匹配、可领取 1 项：后端接口优化/)
+  const reportCard = [...mounted.container.querySelectorAll('.stv-card')].find(card => card.textContent.includes('修复接口重试'))
+  assert.ok(reportCard)
+  assert.match(reportCard.textContent, /最新成员汇报/)
+  const openCard = [...mounted.container.querySelectorAll('.stv-card')].find(card => card.textContent.includes('后端接口优化'))
+  assert.match(openCard.textContent, /下一步：职务匹配，等待当前会话领取/)
+  const otherRoleCard = [...mounted.container.querySelectorAll('.stv-card')].find(card => card.textContent.includes('前端组件优化'))
+  assert.doesNotMatch(otherRoleCard.textContent, /职务匹配，等待当前会话领取/)
   await act(async () => mounted.root.unmount())
   mounted.window.close()
 })

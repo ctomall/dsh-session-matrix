@@ -97,7 +97,7 @@ async function createReviewTask(service, owner, seatId, sessionId, title, seq) {
   await enterMatrixTurn(service, sessionId, created.messageId, 1, seq)
   await service.executeAgentTool({
     sessionId, callId: `report-review-${seq}`, turn: 1, name: 'matrix_task',
-    args: { action: 'report', taskId: created.taskId, status: 'review' },
+    args: { action: 'report', taskId: created.taskId, status: 'review', report: `${title} 已完成，提交复核。` },
   })
   await finishMatrixTurn(service, sessionId, 1, seq + 1)
   const task = service.state.tasks.find(item => item.id === created.taskId)

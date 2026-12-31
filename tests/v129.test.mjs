@@ -207,17 +207,21 @@ test('a member can claim a generic task in a Matrix turn, but not a task targete
   assert.equal(service.state.tasks.find(item => item.id === targeted.taskId).assignments.length, 0)
 })
 
-test('manual claim requires a Matrix-anchored member turn and the primary cannot claim', async () => {
+test('manual claim works in an active member turn without a Matrix anchor and the primary cannot claim', async () => {
   const { service, owner, seatP, seatF } = await setup()
   await owner('task.create', { title: '通用领取任务' })
   service.onSessionEventSync('session-f', { type: 'turn/start', data: { turn: 1 } })
-  await assert.rejects(
-    service.executeAgentTool({
-      sessionId: 'session-f', callId: 'claim-no-anchor', turn: 1, name: 'matrix_task',
-      args: { action: 'claim' },
-    }),
-    error => error.code === 'no_active_chain',
-  )
+  const selfClaim = await service.executeAgentTool({
+    sessionId: 'session-f', callId: 'claim-no-anchor', turn: 1, name: 'matrix_task',
+    args: { action: 'claim' },
+  })
+  assert.equal(selfClaim.result.messageId, null)
+  const claimedTask = service.state.tasks[0]
+  assert.equal(claimedTask.status, 'in_progress')
+  assert.equal(claimedTask.assignments.length, 1)
+  assert.equal(claimedTask.assignments[0].seatId, seatF)
+  assert.equal(claimedTask.assignments[0].messageId, null)
+  assert.ok(service.state.audit.some(entry => entry.kind === 'task.claimed' && entry.data.anchor === 'self'))
   service.onSessionEventSync('session-p', { type: 'turn/start', data: { turn: 1 } })
   await assert.rejects(
     service.executeAgentTool({
@@ -226,7 +230,7 @@ test('manual claim requires a Matrix-anchored member turn and the primary cannot
     }),
     error => error.code === 'permission_denied',
   )
-  assert.equal(service.state.tasks[0].assignments.length, 0)
+  assert.equal(service.state.tasks[0].assignments.length, 1)
   assert.ok(seatP && seatF)
 })
 

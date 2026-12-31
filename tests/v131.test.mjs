@@ -155,7 +155,7 @@ test('splitting an assigned parent supersedes its assignment and redirects repor
   assert.equal(parentTask.assignments[0].supersededReason, 'split')
   await expectCode(service.executeAgentTool({
     sessionId: 'session-f', callId: 'report-split-parent', turn: 1, name: 'matrix_task',
-    args: { action: 'report', taskId: parent.taskId, status: 'review' },
+    args: { action: 'report', taskId: parent.taskId, status: 'review', report: '父任务已拆分，不应直接汇报。' },
   }), 'task_has_subtasks')
   await expectCode(owner('task.update', {
     taskId: parent.taskId, status: 'in_progress',

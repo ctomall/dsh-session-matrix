@@ -193,7 +193,7 @@ test('primary task tool can create and assign tasks; members report artifacts an
   await service.handleInboxClaimed('session-m', followup.message, 1)
   const reported = await service.executeAgentTool({
     sessionId: 'session-m', callId: 'task-report', turn: 1, name: 'matrix_task',
-    args: { action: 'report', taskId, status: 'review', artifactRefs: [{ docId: doc.docId, revision: 1 }] },
+    args: { action: 'report', taskId, status: 'review', report: '已完成接口核对，成果引用见资料修订。', artifactRefs: [{ docId: doc.docId, revision: 1 }] },
   })
   assert.equal(reported.result.status, 'review')
   assert.equal(service.state.tasks.find(task => task.id === taskId).artifactRefs.length, 1)

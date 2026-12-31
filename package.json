@@ -1,6 +1,6 @@
 {
   "name": "@local/dsh-session-matrix",
-  "version": "1.8.1",
+  "version": "1.9.0",
   "private": true,
   "description": "Session Matrix: coordinate independent DSH sessions as peers.",
   "repository": {
@@ -32,7 +32,7 @@
     "README.md"
   ],
   "engines": {
-    "dsh": "^0.3.0-rc.2"
+    "dsh": "^0.3.0-rc.2 || ^0.4.0-alpha.1"
   },
   "dependencies": {
     "ws": "8.23.2",

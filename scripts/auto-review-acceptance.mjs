@@ -194,7 +194,7 @@ try {
     })
     const prompt = await helper(`/sessions/${encodeURIComponent(workerSession)}/prompt`, {
       method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ text: `[[task_report {"taskId":"${task.taskId}","status":"review"}]]` }),
+      body: JSON.stringify({ text: `[[task_report {"taskId":"${task.taskId}","status":"review","report":"前端任务已完成，提交评审。"}]]` }),
     })
     assert.ok(prompt)
     const review = await waitFor('worker report sets review', async () => {

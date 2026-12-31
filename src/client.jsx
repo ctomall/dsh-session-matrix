@@ -725,7 +725,7 @@ window.__ModuleLoader__.load({
       .sm-task-filter.active strong { color:var(--dsw-alias-brand-primary); background:color-mix(in srgb, var(--dsw-alias-brand-primary) 12%, transparent); }
       .sm-task-page-search { flex:0 1 260px; min-width:180px; }
       .sm-task-worklist { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; align-items:start; }
-      .sm-task-create-grid { display:grid; grid-template-columns:minmax(0, 1.4fr) minmax(0, 1fr); gap:10px; }
+      .sm-task-create-grid { display:grid; grid-template-columns:minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); gap:10px; }
       .sm-task-deps { display:flex; flex-wrap:wrap; gap:6px 12px; max-height:120px; overflow:auto; padding:8px; border:1px solid var(--dsw-alias-border-l1); border-radius:8px; background:color-mix(in srgb, var(--dsw-alias-bg-layer-2) 22%, transparent); }
       .sm-task-create-actions { flex-wrap:wrap; align-items:center; }
       .sm-task-empty { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:34px 16px; border:1px dashed var(--dsw-alias-border-l1); border-radius:12px; text-align:center; color:var(--dsw-alias-label-secondary); }
@@ -737,6 +737,18 @@ window.__ModuleLoader__.load({
       .sm-health-meta { font-size:11px; line-height:1.45; color:var(--dsw-alias-label-secondary); overflow-wrap:anywhere; }
       .sm-task-health { margin-top:2px; padding:7px 8px; border:1px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 32%, var(--dsw-alias-border-l1)); border-radius:8px; background:color-mix(in srgb, var(--dsw-alias-state-warn-primary) 8%, transparent); font-size:11px; line-height:1.5; color:var(--dsw-alias-label-secondary); overflow-wrap:anywhere; }
       .sm-task-superseded { margin-top:2px; padding:7px 8px; border:1px solid var(--dsw-alias-border-l1); border-radius:8px; background:color-mix(in srgb, var(--dsw-alias-bg-layer-2) 26%, transparent); font-size:11px; line-height:1.5; color:var(--dsw-alias-label-secondary); overflow-wrap:anywhere; }
+      .sm-task-role { display:inline-flex; align-items:center; gap:4px; padding:2px 6px; border:1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 28%, var(--dsw-alias-border-l1)); border-radius:999px; background:color-mix(in srgb, var(--dsw-alias-brand-primary) 7%, transparent); color:var(--dsw-alias-label-secondary); font-size:11px; line-height:1.5; }
+      .sm-task-role strong { color:var(--dsw-alias-label-primary); font-weight:650; }
+      .sm-task-reports { display:flex; flex-direction:column; gap:6px; padding:7px 8px; border:1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 22%, var(--dsw-alias-border-l1)); border-radius:8px; background:color-mix(in srgb, var(--dsw-alias-brand-primary) 5%, transparent); }
+      .sm-task-reports > summary { cursor:pointer; color:var(--dsw-alias-label-secondary); font-size:11px; font-weight:600; list-style:none; }
+      .sm-task-reports > summary::-webkit-details-marker { display:none; }
+      .sm-task-reports > summary::before { content:'▸'; display:inline-block; margin-right:5px; transition:transform .15s ease; }
+      .sm-task-reports[open] > summary::before { transform:rotate(90deg); }
+      .sm-task-report-list { display:flex; flex-direction:column; gap:6px; }
+      .sm-task-report { padding:6px 8px; border:1px solid var(--dsw-alias-border-l1); border-radius:7px; background:color-mix(in srgb, var(--dsw-alias-bg-layer-1) 70%, transparent); }
+      .sm-task-report-head { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; color:var(--dsw-alias-label-secondary); font-size:10.5px; line-height:1.5; }
+      .sm-task-report-head strong { color:var(--dsw-alias-label-primary); font-weight:600; }
+      .sm-task-report-text { margin-top:3px; color:var(--dsw-alias-label-primary); font-size:11.5px; line-height:1.55; white-space:pre-wrap; overflow-wrap:anywhere; }
       .sm-board { display:grid; grid-template-columns:repeat(6, minmax(0, 1fr)); gap:10px; align-items:start; }
       .sm-column { display:flex; flex-direction:column; gap:8px; min-width:0; padding:10px; border:1px solid var(--dsw-alias-border-l1); border-radius:12px; background:color-mix(in srgb, var(--dsw-alias-bg-layer-2) 16%, transparent); }
       .sm-column-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
@@ -1294,6 +1306,11 @@ window.__ModuleLoader__.load({
       .stv-card-meta { display:flex; align-items:center; gap:3px 8px; flex-wrap:wrap; color:var(--stv-muted); font-size:11px; line-height:1.4; }
       .stv-card-meta strong { color:var(--stv-ink); font-weight:550; }
       .stv-card-next { color:var(--stv-muted); font-size:11px; line-height:1.5; overflow-wrap:anywhere; }
+      .stv-card-role { display:inline-flex; align-items:center; gap:4px; padding:1px 6px; border:1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 24%, var(--stv-line)); border-radius:999px; color:var(--stv-muted); font-size:10.5px; line-height:1.5; }
+      .stv-card-role strong { color:var(--stv-ink); font-weight:600; }
+      .stv-card-report { padding:6px 8px; border:1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 22%, var(--stv-line)); border-radius:8px; background:color-mix(in srgb, var(--dsw-alias-brand-primary) 5%, transparent); color:var(--stv-muted); font-size:11px; line-height:1.5; overflow-wrap:anywhere; }
+      .stv-card-report-label { color:var(--stv-ink); font-weight:600; }
+      .stv-card-report-text { margin-top:2px; max-height:6.6em; overflow:auto; white-space:pre-wrap; }
       .stv-card-warn { display:flex; align-items:center; gap:5px; flex-wrap:wrap; }
       .stv-empty { display:flex; flex-direction:column; align-items:flex-start; gap:10px; padding:34px 28px; border:1px dashed var(--stv-line-strong); border-radius:18px; background:color-mix(in srgb, var(--dsw-alias-bg-layer-1) 68%, transparent); }
       .stv-empty-icon { display:inline-flex; align-items:center; justify-content:center; width:42px; height:42px; border-radius:12px; color:var(--stv-muted); background:color-mix(in srgb, var(--dsw-alias-bg-layer-2) 68%, transparent); border:1px solid var(--stv-line); }
@@ -3064,6 +3081,7 @@ window.__ModuleLoader__.load({
           const description = data.get('description')
           const dependencies = data.getAll('deps')
           const seatId = String(data.get('seatId') ?? '')
+          const requiredRole = String(data.get('requiredRole') ?? '').trim() || undefined
           if (withDispatch && !seatId) {
             setToast({ kind: 'error', text: '请选择要分派的负责人席位。' })
             return
@@ -3075,11 +3093,11 @@ window.__ModuleLoader__.load({
           }
           void run(withDispatch ? '创建并分派' : '创建任务', async () => {
             if (withDispatch) {
-              await command('task.create', { title, description, dependencies, seatId: target.id }, {
+              await command('task.create', { title, description, dependencies, requiredRole, seatId: target.id }, {
                 matrixRevision: matrix.revision, bindingEpoch: target.bindingEpoch,
               })
             } else {
-              await command('task.create', { title, description, dependencies }, { matrixRevision: matrix.revision })
+              await command('task.create', { title, description, dependencies, requiredRole }, { matrixRevision: matrix.revision })
             }
             form.reset()
             setShowTaskCreate(false)
@@ -3113,6 +3131,7 @@ window.__ModuleLoader__.load({
               {!superseded && <Pill tone={task.acceptance === 'accepted' ? 'good' : task.acceptance === 'returned' ? 'error' : 'warn'}>{acceptanceLabel(task.acceptance)}</Pill>}
             </div>
             {task.description && <div className="sm-task-desc">{task.description}</div>}
+            {!isParent && task.requiredRole && <div><span className="sm-task-role">负责职务 <strong>{task.requiredRole}</strong></span></div>}
             {isParent && <div className="sm-subtle">子任务进度：{settledChildren} / {children.length} 已完成、验收或取代 · 父任务状态与验收由子任务自动汇总</div>}
             {parentTask && <div className="sm-subtle">父任务：{parentTask.title}</div>}
             {isParent ? <div className="sm-subtasks">
@@ -3151,11 +3170,26 @@ window.__ModuleLoader__.load({
             {task.acceptance === 'accepted' && task.acceptedBy === 'reviewer' && <div className="sm-subtle">验收：评审席自动验收</div>}
             {task.acceptance === 'accepted' && task.acceptedBy === 'subtasks' && <div className="sm-subtle">验收：子任务全部完成或验收</div>}
             {task.alerts?.length > 0 && task.acceptance !== 'accepted' && !['done', 'cancelled', 'superseded'].includes(task.status) && <div className="sm-alert" style={{ padding: '6px 8px', fontSize: 12 }}>超时告警（仅告警，不自动重派）：{task.alerts.slice(-3).map(alert => `${alert.kind === 'queued' ? '入队' : alert.kind === 'started' ? '开始' : '执行'} ${fmtTime(alert.at)}`).join('；')}</div>}
+            {Array.isArray(task.reports) && task.reports.length > 0 && <details className="sm-task-reports" open>
+              <summary>成员汇报（{task.reports.length}）· 最新：{task.latestReport?.seatLabel ?? seatName(task.latestReport?.seatId)} · {fmtTime(task.latestReport?.at)}</summary>
+              <div className="sm-task-report-list">
+                {[...task.reports].reverse().map(report => <div className="sm-task-report" key={report.id ?? `${report.at}-${report.seatId}`}>
+                  <div className="sm-task-report-head">
+                    <strong>{report.seatLabel ?? seatName(report.seatId) ?? '成员'}</strong>
+                    <span>{taskLabel(report.status)} · {fmtTime(report.at)}</span>
+                  </div>
+                  <div className="sm-task-report-text">{report.text || '（未填写汇报正文）'}</div>
+                </div>)}
+              </div>
+            </details>}
             {task.dependencies?.length > 0 && <div className="sm-subtle">依赖：{task.dependencies.map(depId => tasks.find(item => item.id === depId)?.title ?? shortId(depId)).join('、')}</div>}
             {!isParent && activeAssignments.length > 0 && <div className="sm-subtle">负责人：{[...new Set(activeAssignments.map(a => seats.find(seat => seat.id === a.seatId)?.label ?? shortId(a.seatId)))].join('、')}{claimSourceText ? ` · ${claimSourceText}` : ''}</div>}
             {!isParent && assignments.slice(-3).map(assignment => {
               const msg = (snapshot.messages ?? []).find(message => message.id === assignment.messageId)
-              return <div className="sm-subtle" key={assignment.id}>{seats.find(seat => seat.id === assignment.seatId)?.label ?? shortId(assignment.seatId)} · {msg ? statusLabel(msg.status) : '未找到消息'}</div>
+              const source = msg
+                ? statusLabel(msg.status)
+                : (assignment.messageId ? '未找到消息' : '成员自主领取')
+              return <div className="sm-subtle" key={assignment.id}>{seats.find(seat => seat.id === assignment.seatId)?.label ?? shortId(assignment.seatId)} · {source}</div>
             })}
             {task.artifactRefs?.length > 0 && <div className="sm-subtle">成果：{task.artifactRefs.map(ref => ref.docId
               ? `${snapshot.docs.find(doc => doc.id === ref.docId)?.title ?? shortId(ref.docId)}@${ref.revision}`
@@ -3172,6 +3206,7 @@ window.__ModuleLoader__.load({
                 ? <button className="sm-btn" disabled={busy} onClick={() => setModal({ type: 'dispatch', taskId: task.id, reassign: false })}>分派</button>
                 : <button className="sm-btn" disabled={busy} onClick={() => setModal({ type: 'dispatch', taskId: task.id, reassign: true })}>重派</button>}
               {docs.length > 0 && <button className="sm-btn" disabled={busy} onClick={() => setModal({ type: 'artifact', taskId: task.id })}>添加成果</button>}
+              <button className="sm-btn" disabled={busy} onClick={() => setModal({ type: 'role', taskId: task.id })}>设置职务</button>
               <button className="sm-btn" disabled={busy} onClick={() => setModal({ type: 'timeline', taskId: task.id })}>关联 Timeline</button>
               {canSupersedeTask(task) && <button className="sm-btn" disabled={busy} onClick={() => setModal({ type: 'supersede', taskId: task.id })}>标记被取代</button>}
             </div>}
@@ -3251,8 +3286,12 @@ window.__ModuleLoader__.load({
               }}>
                 <div className="sm-task-create-grid">
                   <Field label="标题"><input className="sm-input" name="title" required maxLength={200} /></Field>
+                  <Field label="负责职务（可选）" hint="与席位标签一致；匹配该职务的成员可自行领取">
+                    <input className="sm-input" name="requiredRole" list="sm-role-candidates" maxLength={80} placeholder="例如：前端、后端" />
+                  </Field>
                   <Field label="负责人席位"><select className="sm-select" name="seatId" defaultValue=""><option value="">暂不分派</option>{boundSeats.map(seat => <option key={seat.id} value={seat.id}>{seat.label}</option>)}</select></Field>
                 </div>
+                <datalist id="sm-role-candidates">{seats.map(seat => <option key={seat.id} value={seat.label} />)}</datalist>
                 <Field label="说明"><textarea className="sm-textarea" name="description" rows={2} maxLength={8000} /></Field>
                 {tasks.length > 0 && <div><div className="sm-field-label">依赖</div><div className="sm-task-deps">{tasks.map(task => <label className="sm-check-label" key={task.id}><input type="checkbox" name="deps" value={task.id} />{task.title}</label>)}</div></div>}
                 <div className="sm-row sm-task-create-actions">
@@ -3840,6 +3879,31 @@ window.__ModuleLoader__.load({
             }}
           />
         }
+        if (modal.type === 'role') {
+          const task = (snapshot.tasks ?? []).find(item => item.id === modal.taskId)
+          if (!task) return null
+          return <Modal title={`设置负责职务：${task.title}`} onClose={closeModal}>
+            <p className="sm-hint">留空表示不限职务。成员只能领取与该职务匹配或显式分派给本席位的任务；已分派的任务不受影响。</p>
+            <form className="sm-form" onSubmit={event => {
+              event.preventDefault()
+              const form = new FormData(event.currentTarget)
+              const requiredRole = String(form.get('requiredRole') ?? '').trim()
+              void run('设置职务', async () => {
+                await command('task.update', {
+                  taskId: task.id, version: task.version,
+                  requiredRole: requiredRole || null,
+                }, {})
+                closeModal()
+              })
+            }}>
+              <Field label="负责职务">
+                <input className="sm-input" name="requiredRole" list="sm-role-edit-candidates" defaultValue={task.requiredRole ?? ''} maxLength={80} placeholder="留空表示不限职务" />
+              </Field>
+              <datalist id="sm-role-edit-candidates">{seats.map(seat => <option key={seat.id} value={seat.label} />)}</datalist>
+              <div className="sm-row"><button className="sm-btn primary" type="submit" disabled={busy}>保存</button><button className="sm-btn" type="button" onClick={closeModal}>取消</button></div>
+            </form>
+          </Modal>
+        }
         if (modal.type === 'dispatch' || modal.type === 'artifact') {
           const task = (snapshot.tasks ?? []).find(item => item.id === modal.taskId)
           if (!task) return null
@@ -4069,6 +4133,20 @@ window.__ModuleLoader__.load({
       return task.status === 'review' && task.acceptance === 'pending'
     }
 
+    function taskRoleMatchesViewer(task, viewer) {
+      if (!task.requiredRole) return true
+      const required = String(task.requiredRole).trim().toLowerCase()
+      const own = String(viewer?.seatLabel ?? '').trim().toLowerCase()
+      return !!required && !!own && required === own
+    }
+
+    function isClaimableForViewer(task, viewer, byId) {
+      if (!viewer || viewer.role === 'unbound' || viewer.role === 'primary' || viewer.held) return false
+      if (task.status !== 'open' || task.terminal || task.unassigned !== true) return false
+      if ((task.dependencies ?? []).some(dependencyId => !byId.get(dependencyId)?.terminal)) return false
+      return taskRoleMatchesViewer(task, viewer)
+    }
+
     function isResponsibleTask(task, viewer) {
       if (!viewer || viewer.role === 'unbound') return false
       if (viewer.role === 'primary') return false
@@ -4104,6 +4182,7 @@ window.__ModuleLoader__.load({
       if (pending > 0) return `等待依赖任务完成（还剩 ${pending} 项）`
       const assignees = taskAssigneeNames(task)
       if (task.status === 'open') {
+        if (isClaimableForViewer(task, viewer, byId)) return '职务匹配，等待当前会话领取'
         if (isAssignedToViewer(task, viewer)) return '等待当前会话开始'
         return assignees.length ? `等待 ${assignees.join('、')} 开始` : '等待主控分派或成员领取'
       }
@@ -4132,11 +4211,16 @@ window.__ModuleLoader__.load({
         {tags.length > 0 && <div className="stv-card-tags">{tags}</div>}
         <div className="stv-card-meta">
           <span>{assignees.length ? <>指派：<strong>{assignees.join('、')}</strong></> : '未分派'}</span>
+          {task.requiredRole && <span className="stv-card-role">负责职务 <strong>{task.requiredRole}</strong></span>}
           {progress && <span>子任务 {progress.settled}/{progress.total}</span>}
           <span title={fmtDateTime(task.updatedAt)}>更新 {fmtShortDateTime(task.updatedAt)}</span>
         </div>
         {health.length > 0 && <div className="stv-card-warn">
           {health.map(label => <TaskPill key={label} tone="warn">{label}</TaskPill>)}
+        </div>}
+        {task.latestReport && <div className="stv-card-report">
+          <div className="stv-card-report-label">最新成员汇报 · {task.latestReport.seatLabel ?? '成员'} · {fmtShortDateTime(task.latestReport.at)}</div>
+          <div className="stv-card-report-text">{task.latestReport.text || '（未填写汇报正文）'}</div>
         </div>}
         {!terminal && <div className="stv-card-next">下一步：{taskNextStep(task, view, viewer, byId)}</div>}
       </article>
@@ -4267,6 +4351,7 @@ window.__ModuleLoader__.load({
       const roleName = { primary: '主控', reviewer: '评审席', member: '成员', unbound: '未绑定' }[role] ?? role
 
       const responsibleTasks = sortTasksForViewer(tasks.filter(task => isResponsibleTask(task, viewer)), viewer)
+      const claimableForViewer = sortTasksForViewer(tasks.filter(task => isClaimableForViewer(task, viewer, byId)), viewer)
       const pendingReviewTasks = tasks.filter(isPendingReview)
       const assignedToViewer = tasks.filter(task => isAssignedToViewer(task, viewer))
       const assignedNonReview = assignedToViewer.filter(task => !isPendingReview(task))
@@ -4360,6 +4445,7 @@ window.__ModuleLoader__.load({
             <p className="stv-role-desc">{responsibleTasks.length > 0
               ? `负责 ${responsibleTasks.length} 项未完成任务。`
               : '当前会话暂无待处理任务。'}{responsibleTasks.length === 0 && (summary?.unfinished ?? 0) > 0 ? ` 本组还有 ${summary.unfinished} 项未完成任务。` : ''}</p>
+            {claimableForViewer.length > 0 && <p className="stv-role-desc">职务匹配、可领取 {claimableForViewer.length} 项：{claimableForViewer.slice(0, 3).map(task => task.title).join('、')}{claimableForViewer.length > 3 ? ' 等' : ''}。请在当前会话让 Agent 调用 matrix_task action=claim 领取。</p>}
             {responsibleTasks.length > 0 && renderResponsibleList()}
           </>}
           {role === 'reviewer' && <>

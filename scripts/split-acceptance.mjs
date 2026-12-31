@@ -244,7 +244,7 @@ try {
       const sessionId = workerSessions.get(assignment.seatId) ?? (seatF === assignment.seatId ? workerFront : workerBack)
       await helper(`/sessions/${encodeURIComponent(sessionId)}/prompt`, {
         method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ text: `[[task_report {"taskId":"${task.id}","status":"review"}]]` }),
+        body: JSON.stringify({ text: `[[task_report {"taskId":"${task.id}","status":"review","report":"子任务已完成，提交评审。"}]]` }),
       })
     }
     const completed = await waitFor('both subtasks accepted and parent completed', async () => {

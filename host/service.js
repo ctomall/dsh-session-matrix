@@ -83,6 +83,9 @@ const MAX_SUPERSEDE_REASON_CHARS = 1000
 const MAX_EXTERNAL_REFS = 8
 const EXTERNAL_REF_SYSTEMS = new Set(['dsh-timeline'])
 const EXTERNAL_REF_READ_CONCURRENCY = 4
+const MAX_REQUIRED_ROLE_CHARS = 80
+const MAX_TASK_REPORT_CHARS = 8000
+const MAX_TASK_REPORTS = 20
 
 /**
  * Title similarity is deliberately weak evidence: it only drives a derived
@@ -123,6 +126,35 @@ function titleOverlap(left, right) {
   if (!leftTokens.size || !rightTokens.size) return { count: 0, shared: [] }
   const shared = [...leftTokens].filter(token => rightTokens.has(token))
   return { count: shared.length, shared }
+}
+
+function normalizeRoleKey(value) {
+  return String(value ?? '').trim().replace(/\s+/g, ' ').toLowerCase()
+}
+
+function optionalRole(value, field = 'requiredRole') {
+  if (value === undefined || value === null) return null
+  if (typeof value !== 'string') throw new MatrixError('invalid_request', `${field} must be a string.`)
+  const text = value.trim().replace(/\s+/g, ' ')
+  if (!text) return null
+  if (text.length > MAX_REQUIRED_ROLE_CHARS) {
+    throw new MatrixError('invalid_request', `${field} exceeds ${MAX_REQUIRED_ROLE_CHARS} characters.`, {
+      max: MAX_REQUIRED_ROLE_CHARS,
+    })
+  }
+  return text
+}
+
+function optionalReportText(value) {
+  if (value === undefined || value === null) return ''
+  if (typeof value !== 'string') throw new MatrixError('invalid_request', 'report must be a string.')
+  const text = value.trim()
+  if (text.length > MAX_TASK_REPORT_CHARS) {
+    throw new MatrixError('report_too_long', `report exceeds ${MAX_TASK_REPORT_CHARS} characters.`, {
+      max: MAX_TASK_REPORT_CHARS,
+    })
+  }
+  return text
 }
 
 function emptyState() {
@@ -187,6 +219,7 @@ export class MatrixService {
     for (const task of this.state.tasks ?? []) {
       if (!Array.isArray(task.alerts)) { task.alerts = []; changed = true }
       if (!Array.isArray(task.acceptanceHistory)) { task.acceptanceHistory = []; changed = true }
+      if (!Array.isArray(task.reports)) { task.reports = []; changed = true }
       if (task.stage === undefined) { task.stage = null; changed = true }
       // v1.3.0 and older allowed acceptance to succeed without advancing the
       // work status, leaving accepted tasks in review/open. Normalize those
@@ -966,6 +999,9 @@ export class MatrixService {
       status: task.status,
       acceptance: task.acceptance,
       version: task.version,
+      requiredRole: this._taskRequiredRole(task),
+      latestReport: this._taskLatestReport(task),
+      reportCount: Array.isArray(task.reports) ? task.reports.length : 0,
       parentTaskId: task.parentTaskId ?? null,
       dependencies: task.dependencies ?? [],
       assignees: [...new Set(assignments.map(assignment => assignment.seatId))].map(seatId => ({
@@ -1277,12 +1313,13 @@ export class MatrixService {
     }
   }
 
-  _newTask({ title, description, dependencies, claimSeatId = null, parentTaskId = null, subtaskOrder = null }) {
+  _newTask({ title, description, dependencies, requiredRole = null, claimSeatId = null, parentTaskId = null, subtaskOrder = null }) {
     const now = nowIso(this.clock)
     const task = {
       id: newId('task'), title, description, status: 'open', acceptance: 'pending',
       dependencies, assignments: [], artifactRefs: [], externalRefs: [], notes: [], alerts: [], acceptanceHistory: [], stage: null,
       createdAt: now, updatedAt: now, lastProgressAt: now, lastReportedAt: null, version: 1,
+      requiredRole: requiredRole ?? null, reports: [],
     }
     if (claimSeatId) task.claimSeatId = claimSeatId
     if (parentTaskId) {
@@ -1421,7 +1458,8 @@ export class MatrixService {
       }
       const text = typeof raw.text === 'string' ? normalizeText(raw.text, 'text', this.state.limits.maxMessageChars) : null
       const docRefs = raw.docRefs
-      return { title, description, seatId, text, docRefs }
+      const requiredRole = optionalRole(raw.requiredRole, `subtasks[${index}].requiredRole`)
+      return { title, description, seatId, requiredRole, text, docRefs }
     })
   }
 
@@ -1497,6 +1535,7 @@ export class MatrixService {
       const child = this._newTask({
         title: plan.title, description: plan.description,
         dependencies: [...task.dependencies],
+        requiredRole: plan.requiredRole ?? (plan.seat ? null : task.requiredRole ?? null),
         claimSeatId: plan.seat?.id ?? inheritedClaimSeatId,
         parentTaskId: task.id, subtaskOrder: plan.index + 1,
       })
@@ -1625,6 +1664,17 @@ export class MatrixService {
   _autoDispatchSeatForTask(task) {
     const primaryId = this.state.matrix.primarySeatId
     if (!primaryId) return { seat: null, reason: 'no_primary' }
+    if (typeof task.requiredRole === 'string' && task.requiredRole.trim()) {
+      const roleKey = normalizeRoleKey(task.requiredRole)
+      const roleMatches = this.state.seats.filter(seat =>
+        seat.id !== primaryId
+        && !seat.held
+        && !!this._activeBindingOf(seat)
+        && normalizeRoleKey(seat.label) === roleKey)
+      if (!roleMatches.length) return { seat: null, reason: 'no_matching_role' }
+      if (roleMatches.length > 1) return { seat: null, reason: 'ambiguous_role_match' }
+      return { seat: roleMatches[0], reason: 'required_role' }
+    }
     const title = String(task.title ?? '').trim()
     if (!title) return { seat: null, reason: 'no_matching_seat' }
     const loweredTitle = title.toLowerCase()
@@ -1696,7 +1746,47 @@ export class MatrixService {
       const seat = this.state.seats.find(item => item.id === task.claimSeatId)
       return { kind: 'seats', seats: seat ? [seat] : [] }
     }
+    if (typeof task.requiredRole === 'string' && task.requiredRole.trim()) {
+      return { kind: 'seats', seats: this._seatsForRole(task.requiredRole) }
+    }
     return this._titleSeatTarget(task.title)
+  }
+
+  _seatsForRole(role) {
+    const key = normalizeRoleKey(role)
+    if (!key) return []
+    return this.state.seats.filter(seat => normalizeRoleKey(seat.label) === key)
+  }
+
+  /**
+   * The role a task asks for is explicit when set, otherwise inherited from
+   * the target seat or a unique seat label at the start of the title. It is
+   * display and claim-eligibility metadata only: the reviewer/owner still
+   * decide acceptance, and an explicit dispatch always overrides it.
+   */
+  _taskRequiredRole(task) {
+    if (typeof task?.requiredRole === 'string' && task.requiredRole.trim()) {
+      return task.requiredRole.trim()
+    }
+    if (task?.claimSeatId) {
+      const seat = this.state.seats.find(item => item.id === task.claimSeatId)
+      if (seat?.label) return String(seat.label).trim()
+    }
+    const target = this._titleSeatTarget(task?.title)
+    if (target.kind === 'seats' && target.seats.length === 1) {
+      return String(target.seats[0].label ?? '').trim() || null
+    }
+    return null
+  }
+
+  _taskLatestReport(task) {
+    const reports = Array.isArray(task?.reports) ? task.reports : []
+    return reports.length ? reports[reports.length - 1] : null
+  }
+
+  _appendTaskReport(task, report) {
+    const reports = Array.isArray(task.reports) ? task.reports : []
+    task.reports = [...reports, report].slice(-MAX_TASK_REPORTS)
   }
 
   _memberCanClaimTask(task, seatId) {
@@ -1832,9 +1922,12 @@ export class MatrixService {
   async _tryAutoClaimTask(task, seat, primaryBinding) {
     const limit = this.state.limits.maxMessageChars
     const description = task.description ? `\n\n${task.description}` : ''
+    const role = this._taskRequiredRole(task)
     const text = (
-      `[自动领取] 你已领取任务：${task.title}${description}`
-      + '\n\n请作为负责人处理此任务；使用 matrix_task report 更新状态，并在完成后向主控回报。'
+      `[自动领取] ${role ? `已按职务「${role}」为你领取任务` : '你已领取任务'}：${task.title}${description}`
+      + '\n\n请作为负责人处理此任务；使用 matrix_task report 更新状态。'
+      + '\n完成任务时调用 matrix_task action=report status=review，并在 report 中填写完成汇报。'
+      + '\n汇报会直接回流任务看板并进入评审流转，无需再向主控转发。'
     ).slice(0, limit)
     const sent = await this._toolSend(primaryBinding.sessionId, null, {
       targetSeatId: seat.id, text, taskId: task.id, autoClaim: true,
@@ -1880,6 +1973,8 @@ export class MatrixService {
       return null
     }).filter(Boolean)
     const description = String(task.description ?? '').trim().slice(0, 2000)
+    const report = this._taskLatestReport(task)
+    const reportText = String(report?.text ?? '').trim().slice(0, 4000)
     const text = [
       '[自动评审] 任务待验收',
       `任务：${task.title}`,
@@ -1887,6 +1982,7 @@ export class MatrixService {
       `任务版本：${task.version}`,
       `负责席位：${assignees.join('、') || '未分派'}`,
       description ? `任务说明：\n${description}` : '',
+      reportText ? `完成汇报（${report.seatLabel || '成员'}）：\n${reportText}` : '',
       artifacts.length ? `成果引用：${artifacts.join('；')}` : '',
       `请复核该任务。若通过，请调用 matrix_task action=accept taskId=${task.id} taskVersion=${task.version}；若需返工，请回复主控说明。`,
     ].filter(Boolean).join('\n\n')
@@ -2507,6 +2603,9 @@ export class MatrixService {
       chains: Object.values(this.state.chains).map(chain => ({ ...chain })),
       tasks: this.state.tasks.map((task, index) => ({
         ...task,
+        requiredRole: this._taskRequiredRole(task),
+        latestReport: this._taskLatestReport(task),
+        reportCount: Array.isArray(task.reports) ? task.reports.length : 0,
         externalRefs: this._publicExternalRefs(task),
         health: boardRows[index]?.health ?? this._taskHealth(task),
       })),
@@ -3083,6 +3182,7 @@ export class MatrixService {
         const externalRefs = this._normalizeExternalRefs(payload.externalRefs)
         this._assertExternalRefsWritable(null, externalRefs)
         const dispatchSeat = payload.seatId ? this._seatById(payload.seatId) : null
+        const requiredRole = optionalRole(payload.requiredRole)
         let binding = null
         if (dispatchSeat) {
           this._checkExpected(expected, dispatchSeat)
@@ -3090,7 +3190,10 @@ export class MatrixService {
           binding = this._activeBindingOf(dispatchSeat)
           if (!binding) throw new MatrixError('seat_not_bound', 'Target seat is not bound.')
         }
-        const task = this._newTask({ title, description, dependencies, claimSeatId: dispatchSeat?.id ?? null })
+        const task = this._newTask({
+          title, description, dependencies, requiredRole,
+          claimSeatId: dispatchSeat?.id ?? null,
+        })
         task.externalRefs = externalRefs
         this._audit('task.created', 'owner', { taskId: task.id, externalRefs: externalRefs.length })
         if (!dispatchSeat) return { taskId: task.id, version: 1 }
@@ -3118,6 +3221,7 @@ export class MatrixService {
         }
         if (payload.title != null) task.title = normalizeText(payload.title, 'title', 200)
         if (payload.description != null) task.description = normalizeText(payload.description, 'description', 16000)
+        if (Object.hasOwn(payload, 'requiredRole')) task.requiredRole = optionalRole(payload.requiredRole)
         if (payload.status != null) {
           const allowed = ['open', 'in_progress', 'blocked', 'review', 'done', 'cancelled']
           if (!allowed.includes(payload.status)) throw new MatrixError('invalid_request', 'Invalid task status.')
@@ -3638,6 +3742,29 @@ export class MatrixService {
       const tasks = this.state.tasks.filter(task => task.assignments.some(a => a.seatId === seat.id))
       const reviewer = this._reviewerSeat()
       const isReviewer = reviewer?.id === seat.id
+      const claimableTaskList = role === 'primary' || seat.held || this._seatHasActiveWork(seat.id)
+        ? []
+        : this._claimableTasks().filter(task => this._memberCanClaimTask(task, seat.id))
+      const claimableTasks = claimableTaskList.map(task => ({
+        taskId: task.id,
+        title: task.title,
+        description: task.description,
+        requiredRole: this._taskRequiredRole(task),
+        status: task.status,
+        acceptance: task.acceptance,
+        version: task.version,
+        dependencies: (task.dependencies ?? []).map(depId => {
+          const dep = this.state.tasks.find(item => item.id === depId)
+          return {
+            taskId: depId,
+            title: dep?.title ?? depId,
+            settled: this._isTaskSettled(dep),
+          }
+        }),
+        latestReport: this._taskLatestReport(task),
+        createdAt: task.createdAt,
+        updatedAt: task.updatedAt,
+      }))
       const reviewTaskList = isReviewer ? this.state.tasks
         .filter(task => task.status === 'review' && task.acceptance === 'pending' && !this._hasSubtasks(task.id))
         .sort((left, right) =>
@@ -3669,6 +3796,9 @@ export class MatrixService {
         const health = this._taskHealth(task)
         return {
           taskId: task.id, title: task.title, status: task.status, acceptance: task.acceptance, version: task.version,
+          requiredRole: this._taskRequiredRole(task),
+          latestReport: this._taskLatestReport(task),
+          reportCount: Array.isArray(task.reports) ? task.reports.length : 0,
           parentTaskId: task.parentTaskId ?? null,
           assigned: hasAssignment,
           activeAssignment,
@@ -3738,6 +3868,7 @@ export class MatrixService {
         isReviewer,
         seats,
         tasks: seatTaskRows,
+        claimableTasks,
         summary: seatSummary,
         board,
         reviewTasks,
@@ -3926,7 +4057,8 @@ export class MatrixService {
       const externalRefs = this._normalizeExternalRefs(args.externalRefs)
       this._assertExternalRefsWritable(null, externalRefs)
       const explicitTarget = args.seatId ? this._seatById(args.seatId) : null
-      const task = this._newTask({ title, description, dependencies })
+      const requiredRole = optionalRole(args.requiredRole)
+      const task = this._newTask({ title, description, dependencies, requiredRole })
       task.externalRefs = externalRefs
       this._audit('task.created', 'agent', { taskId: task.id, seatId: seat.id, externalRefs: externalRefs.length })
       const result = {
@@ -4079,14 +4211,11 @@ export class MatrixService {
           break
         }
       }
-      if (!trigger) {
-        throw new MatrixError('no_active_chain', 'A member must be prompted by a Matrix message without a task link to claim a task.')
-      }
       const now = nowIso(this.clock)
-      trigger.taskId = task.id
+      if (trigger) trigger.taskId = task.id
       const assignment = {
         id: newId('assign'), seatId: seat.id, bindingId: binding.id, bindingEpoch: binding.bindingEpoch,
-        messageId: trigger.id, createdAt: now, claimedBy: 'member',
+        messageId: trigger?.id ?? null, createdAt: now, claimedBy: 'member',
       }
       task.assignments.push(assignment)
       task.stage = { assignmentId: assignment.id, queuedAt: now, startedAt: now, executingAt: now }
@@ -4096,13 +4225,14 @@ export class MatrixService {
       task.version = (task.version ?? 1) + 1
       task.updatedAt = now
       this._audit('task.claimed', 'agent', {
-        taskId: task.id, seatId: seat.id, messageId: trigger.id, auto: false,
+        taskId: task.id, seatId: seat.id, messageId: trigger?.id ?? null, auto: false,
+        anchor: trigger ? 'matrix_message' : 'self',
       })
       this._syncParentForTask(task)
       return {
         taskId: task.id, title: task.title, description: task.description,
         status: task.status, acceptance: task.acceptance, version: task.version,
-        assignmentId: assignment.id, messageId: trigger.id,
+        assignmentId: assignment.id, messageId: trigger?.id ?? null,
       }
     }
     if (action === 'accept') {
@@ -4160,21 +4290,55 @@ export class MatrixService {
         throw new MatrixError('not_task_owner', 'A member may report only an assigned task.')
       }
       const allowed = isPrimary ? ['in_progress', 'blocked', 'review', 'done'] : ['in_progress', 'blocked', 'review']
+      const nextStatus = args.status != null ? args.status : task.status
       if (args.status != null) {
         if (!allowed.includes(args.status)) throw new MatrixError('permission_denied', 'This task status requires the owner.')
-        task.status = args.status
       }
+      const reportText = optionalReportText(args.report ?? args.text)
+      if (!isPrimary && nextStatus === 'review' && !reportText) {
+        throw new MatrixError('report_required', 'A member must include a completion report when submitting a task for review.', {
+          taskId: task.id, field: 'report',
+        })
+      }
+      let refsToAdd = []
       if (Array.isArray(args.artifactRefs)) {
-        const refs = await this._makeArtifactRefs(args.artifactRefs)
-        this._appendArtifactRefs(task, refs)
+        refsToAdd = await this._makeArtifactRefs(args.artifactRefs)
       }
+      if (args.status != null) task.status = nextStatus
+      let addedRefs = []
+      if (refsToAdd.length) addedRefs = this._appendArtifactRefs(task, refsToAdd).added
+      const now = nowIso(this.clock)
       task.version = (task.version ?? 1) + 1
-      task.updatedAt = nowIso(this.clock)
+      task.updatedAt = now
       task.lastReportedAt = task.updatedAt
       task.lastProgressAt = task.updatedAt
-      this._audit('task.reported', 'agent', { taskId: task.id, seatId: seat.id, status: task.status })
+      let report = null
+      if (reportText || task.status === 'review') {
+        report = {
+          id: newId('report'),
+          at: now,
+          seatId: seat.id,
+          seatLabel: seat.label,
+          actor: isPrimary ? 'primary' : 'member',
+          status: task.status,
+          text: reportText,
+          artifactRefs: addedRefs,
+          taskVersion: task.version,
+        }
+        this._appendTaskReport(task, report)
+      }
+      this._audit('task.reported', 'agent', {
+        taskId: task.id, seatId: seat.id, status: task.status,
+        reportId: report?.id ?? null,
+        reportChars: reportText.length,
+      })
       this._syncParentForTask(task)
-      return { taskId: task.id, version: task.version, status: task.status, acceptance: task.acceptance }
+      return {
+        taskId: task.id, version: task.version, status: task.status, acceptance: task.acceptance,
+        reportId: report?.id ?? null,
+        reportCount: Array.isArray(task.reports) ? task.reports.length : 0,
+        latestReport: this._taskLatestReport(task),
+      }
     }
     if (action === 'supersede') {
       if (!isPrimary) throw new MatrixError('permission_denied', 'Only the primary seat may mark a task superseded.')

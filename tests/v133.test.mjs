@@ -224,7 +224,7 @@ test('two groups isolate tasks, docs, sessions and tools by project binding', as
   await assert.rejects(
     hub.executeAgentTool({
       sessionId: primaryB.sessionId, callId: 'cross-task', turn: 3, name: 'matrix_task',
-      args: { action: 'report', taskId: taskAId, status: 'review' },
+      args: { action: 'report', taskId: taskAId, status: 'review', report: '跨团体汇报不应成功。' },
     }),
     error => error.code === 'task_not_found' || error.code === 'task_not_assigned',
   )
