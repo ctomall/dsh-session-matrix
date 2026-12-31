@@ -1974,7 +1974,7 @@ export class MatrixService {
     }).filter(Boolean)
     const description = String(task.description ?? '').trim().slice(0, 2000)
     const report = this._taskLatestReport(task)
-    const reportText = String(report?.text ?? '').trim().slice(0, 4000)
+    const reportText = report?.status === 'review' ? String(report.text ?? '').trim().slice(0, 4000) : ''
     const text = [
       '[自动评审] 任务待验收',
       `任务：${task.title}`,
