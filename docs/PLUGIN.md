@@ -1,6 +1,8 @@
 # Session Matrix
 
-DeepSeek Harness 原生 Host + Web 插件（v1.9.0）。它把已有普通会话绑定为平级席位，由人工指定主控，发送定向消息，记录真实投递回执，并提供按项目隔离的多团体、运行配置中心、任务中心、任务拆分与“被取代”终态、主控全局看板、陈旧任务健康告警、超时告警清理、资料中心、关系中心、监控中心、主控自动派单、任务页“创建并分派”、职务匹配的成员领取、完成汇报回流、自动评审流转、DSH Timeline 任务只读映射、会话内只读“任务”入口和在线一键热更新。一个团体只处理一个项目：项目目录、会话、任务、资料、消息、评审和自动扫描都相互独立。
+DeepSeek Harness 原生 Host + Web 插件（v1.10.0）。它把已有普通会话绑定为平级席位，由人工指定主控，发送定向消息，记录真实投递回执，并提供按项目隔离的多团体、运行配置中心、任务中心、任务拆分与“被取代”终态、主控全局看板、陈旧任务健康告警、超时告警清理、资料中心、关系中心、监控中心、主控自动派单、任务页“创建并分派”、任务拆解自动创建成员、职务匹配的成员领取、完成汇报回流、自动评审流转、DSH Timeline 任务只读映射、会话内只读“任务”入口和在线一键热更新。一个团体只处理一个项目：项目目录、会话、任务、资料、消息、评审和自动扫描都相互独立。
+
+v1.10.0 增加**拆解时自动创建成员**：主控调用 `matrix_task action=split` 时可设置 `autoProvision:true`，Host 按子任务 `requiredRole` 自动创建并绑定缺失成员；已有已绑定同职务成员直接复用，已有未绑定同职务席位直接创建会话并绑定，已有接管席位/主控席位/带继承目标席位的父任务跳过。子任务可带 `persona` 与 `agentPreset`，否则生成职务人设；每次拆分最多新建/绑定 8 个成员。自动创建的成员仍是独立普通 DSH 会话，不是子 Agent。详见 `docs/AUTO-PROVISION-v1.10.0.md`。
 
 v1.9.0 增加**职务领取与完成汇报回流**：任务可声明 `requiredRole`，成员按席位标签/职务领取，`matrix_state.claimableTasks` 只列出当前可领取任务；成员在任意已绑定活动轮次即可手动领取，不再要求主控发 Matrix 消息锚点。成员提交 `review` 时必须附带 `report` 正文，汇报直接写入任务并出现在任务看板、会话任务入口和评审席通知中，主控无需转发。详见 `docs/ROLE-REPORT-v1.9.0.md`。
 
@@ -56,7 +58,7 @@ v1.3.1 修复“任务已经验收通过但仍停留在待复核列”的状态�
 - 资料：不可变文本修订、附件上传下载、修订/文档撤回、绑定会话通过只读工具访问文本资料和有上限的文本附件。资料中心支持状态摘要/筛选、搜索、折叠发布面板、资料库列表、选中资料详情和修订历史；保留全部原有操作。
 - 关系中心：席位摘要、席位目录、搜索/状态筛选、主控/成员/未绑定/人工接管图例、选中席位事实卡、人设、绑定会话、最近定向消息和“打开专注/原生会话/发消息”操作；关系图与席位目录同步选择。
 - 监控中心：席位/运行中/会话用量/事件/任务/队列摘要、概览/实时分屏/专注模式切换、分屏席位选择卡和专注控制卡；保留 Agent 网络、协作泳道、协作任务筛选/搜索、事件检查及队列/待核对操作。
-- 绑定会话工具：`matrix_state`、`matrix_board`、`matrix_send`、`matrix_task`、`matrix_doc`、`matrix_member`；主控可创建、分派、重派、拆分和标记被取代任务，也可在直接会话中没有 Matrix 消息锚点时创建自动链根来派单（`matrix_send` 仍要求当前轮次已有 Matrix 消息）；主控还可在自动模式下用 `matrix_member` 创建带人设的成员会话；成员可在 Matrix 消息触发的轮次中调用 `matrix_task action=claim` 领取未分派任务（不指定 taskId 时取其可领取的最早任务），也可报告自己当前任务；被指定的评审席可通过 `matrix_task action=accept` 验收 `review` 任务，验收后任务自动完成；owner 仍可人工验收或退回。主控拆分使用 `matrix_task action=split` 和 2–20 个 `subtasks`；owner 使用 `task.split` 命令或任务卡“拆分为子任务”。主控 `matrix_state.tasks[]` 的 `activeAssignment` 只表示非终态指派，`activeWork` 才是当前会阻塞领取的在办；主控额外看到当前团体 `board`，成员仍只看到自己的任务和职务匹配的可领取任务。`matrix_task action=supersede` 与 owner `task.supersede` 需要原因，可关联 `replacedBy` 替代任务；`matrix_task action=report` 的 `artifactRefs` 支持 `{kind:"file", path}` 工作区文件引用。
+- 绑定会话工具：`matrix_state`、`matrix_board`、`matrix_send`、`matrix_task`、`matrix_doc`、`matrix_member`；主控可创建、分派、重派、拆分和标记被取代任务，也可在直接会话中没有 Matrix 消息锚点时创建自动链根来派单（`matrix_send` 仍要求当前轮次已有 Matrix 消息）；主控还可在自动模式下用 `matrix_member` 创建带人设的成员会话；成员可在 Matrix 消息触发的轮次中调用 `matrix_task action=claim` 领取未分派任务（不指定 taskId 时取其可领取的最早任务），也可报告自己当前任务；被指定的评审席可通过 `matrix_task action=accept` 验收 `review` 任务，验收后任务自动完成；owner 仍可人工验收或退回。主控拆分使用 `matrix_task action=split` 和 2–20 个 `subtasks`，可带 `autoProvision:true` 自动创建缺失职务成员；owner 使用 `task.split` 命令或任务卡“拆分为子任务”。主控 `matrix_state.tasks[]` 的 `activeAssignment` 只表示非终态指派，`activeWork` 才是当前会阻塞领取的在办；主控额外看到当前团体 `board`，成员仍只看到自己的任务和职务匹配的可领取任务。`matrix_task action=supersede` 与 owner `task.supersede` 需要原因，可关联 `replacedBy` 替代任务；`matrix_task action=report` 的 `artifactRefs` 支持 `{kind:"file", path}` 工作区文件引用。
 - 自动等待队列：同目标自动消息持久化排队；放行前复核双方绑定/版本/角色/接管/控制版本/链预算并发；人工/席位接管冻结；换绑不改投；恢复自动或重启后不会自动放行，须逐条 `queue.release { messageId }`（带当前 `controlEpoch`）。监控页按目标分组展示 FIFO 队列、冻结原因和逐条状态；长文本可折叠展开；只有自动模式下已冻结的队首消息提供“人工放行”。
 - 原生 Web 页面：侧栏入口、监控中心（概览/实时分屏/专注）、任务中心、资料中心、关系中心、配置中心。
 - 会话内“任务”入口：普通会话头部 View 标签行提供只读“任务”页；只按当前 DSH Workspace 展示绑定团体的任务，呈现当前会话职责、本组进度和四阶段流程。v1.8.1 重新设计为紧凑页头、双列摘要（当前会话负责 + 本组进度）、三列活跃泳道 + 全宽完成折叠带；任务卡优先显示标题，去掉与泳道重复的状态标签，并支持深色、浅色、桌面和窄屏。未绑定、无工作区、无团体、团体无任务和归档状态各自有明确提示；任务入口不写 Matrix 状态、不发送消息、不唤醒会话。详见 `docs/SESSION-TASK-ENTRY-v1.8.0.md` 与 `docs/SESSION-TASK-ENTRY-REDESIGN-v1.8.1.md`。
@@ -92,6 +94,8 @@ v1.3.1 修复“任务已经验收通过但仍停留在待复核列”的状态�
 
 23. **职务领取与完成汇报回流。** 任务可选 `requiredRole`（最多 80 个字符），按规范化席位标签匹配；显式 `seatId` 分派优先于职务。`matrix_state` 对成员/评审席返回 `claimableTasks`（依赖已满足、未分派、职务匹配；有在办任务或接管时为空），成员可在任意已绑定活动轮次调用 `matrix_task action=claim`，不需要 Matrix 消息锚点。自动领取和主控创建时的自动派单按 `requiredRole` 唯一匹配同职务席位。`matrix_task action=report` 新增 `report` 文本（最多 8000 字符）；成员提交 `review` 必须提供非空汇报，缺少时返回 `report_required` 且不先修改任务状态。汇报保存为 `task.reports`（最多 20 条），`latestReport`/`reportCount` 进入快照、看板、`matrix_state`、`matrix_board` 和会话任务入口；评审席自动通知携带最新汇报。任务页可设置职务、查看最新汇报与历史；会话任务入口仍只读，只展示职务、匹配的可领取任务和汇报。详见 `docs/ROLE-REPORT-v1.9.0.md`。
 
+24. **拆解自动创建成员。** 主控在自动模式下调用 `matrix_task action=split` 时可设置 `autoProvision:true`，为带 `requiredRole` 且没有已绑定同职务席位的子任务创建或补绑成员（每次拆分最多 8 个）。已有已绑定同职务成员直接复用；已有同职务未绑定席位创建新会话并绑定到原席位；没有同职务席位则创建席位、独立普通 DSH 会话和绑定；被接管席位、主控席位、没有 `requiredRole` 的子任务和父任务已有显式目标席位的情况跳过。子任务可提供 `persona` 与 `agentPreset`，否则按职务、父任务和子任务标题/说明生成。创建失败不回滚已创建的子任务；结果在 `autoProvision` 中逐项返回成功/复用/跳过/错误。自动创建不等于自动审批；子任务仍通过正常职务匹配自动领取，验收仍归评审席/owner。详见 `docs/AUTO-PROVISION-v1.10.0.md`。
+
 ## 安装（隔离测试环境）
 
 先构建并打包：
@@ -109,7 +113,7 @@ pnpm pack --pack-destination ../dist
 ```sh
 export DSH_HOME=/absolute/path/to/isolated-dsh-home
 dsh --profile matrix-test --from-default-profile web --dump-config
-dsh plugin --profile matrix-test add /absolute/path/to/local-dsh-session-matrix-1.9.0.tgz
+dsh plugin --profile matrix-test add /absolute/path/to/local-dsh-session-matrix-1.10.0.tgz
 dsh --profile matrix-test --no-open --host 127.0.0.1 --port 0
 ```
 
@@ -139,7 +143,7 @@ dsh plugin --profile matrix-test remove @local/dsh-session-matrix
 
 ## 测试与证据
 
-- Host 单元/专项测试：`node --test tests/*.test.mjs`（141 项，含多团体迁移/隔离/项目绑定/归档、自动派单、无锚点派单、组合创建、自动领取、依赖门禁、成员 claim、自动评审流转、评审席验收、任务拆分与父任务汇总、超时告警清理、验收即完成、历史迁移、配置校验/持久化/重置/开关、主控创建成员权限/人设/绑定/审计/自动领取路径、桥接会话创建与 persona 注入、会话列表缓存/失效/失败回退、分屏并行缓存、按需分屏、升级状态缓存、紧凑快照/按需回执，以及 v1.7.0 superseded/activeAssignment/主控全局 board/matrix_board/健康派生/跨团体隔离/seat.persona/工作区文件 SHA-256，v1.8.0 Timeline 只读引用与会话任务入口的工作区隔离、职责判定、空状态和只读回归）
+- Host 单元/专项测试：`node --test tests/*.test.mjs`（147 项，含多团体迁移/隔离/项目绑定/归档、自动派单、无锚点派单、组合创建、自动领取、依赖门禁、成员 claim、自动评审流转、评审席验收、任务拆分与父任务汇总、超时告警清理、验收即完成、历史迁移、配置校验/持久化/重置/开关、主控创建成员权限/人设/绑定/审计/自动领取路径、桥接会话创建与 persona 注入、会话列表缓存/失效/失败回退、分屏并行缓存、按需分屏、升级状态缓存、紧凑快照/按需回执，以及 v1.7.0 superseded/activeAssignment/主控全局 board/matrix_board/健康派生/跨团体隔离/seat.persona/工作区文件 SHA-256，v1.8.0 Timeline 只读引用与会话任务入口的工作区隔离、职责判定、空状态和只读回归）
 - Web UI 渲染测试：`cd ui-test && node --test *.test.mjs`（20 项 jsdom；包含配置页加载与保存请求、拆分弹窗与父/子任务卡片、自动等待队列分组/展开/放行、刷新单飞合并、按需分屏快照、紧凑消息按需加载完整回执、任务健康/被取代清理、关系页编辑人设、成果文件 modal，以及会话任务入口的成员/评审/未绑定/无团体/无任务/无工作区；不是实际浏览器截图测试）
 - 真实隔离环境 E2E：`node scripts/e2e.mjs`（26 步，含主控直接会话自动派单；该历史脚本显式设置 `SESSION_MATRIX_AUTO_CLAIM=0`、`SESSION_MATRIX_AUTO_REVIEW=0`，避免自动调度影响旧场景）
 - 真实隔离成员自动领取验收：`node scripts/auto-claim-acceptance.mjs`（3 步：创建隔离会话/席位、自动领取定向与通用任务、依赖验收后由审查席位领取；测试辅助服务显式设置 `SESSION_MATRIX_AUTO_CLAIM=1`、`SESSION_MATRIX_AUTO_REVIEW=0`）
@@ -154,9 +158,9 @@ dsh plugin --profile matrix-test remove @local/dsh-session-matrix
 - 真实 Chromium 仪表盘预览：`node scripts/dashboard-preview.mjs`（5 条消息、5 个任务、2 份资料）
 - 真实 Chromium 配置页验收：`node scripts/config-acceptance.mjs`（3 步：安装候选 tarball 并创建矩阵、切换四个分组合并编辑并发与自动领取开关/保存 API 回读/恢复默认回读、390px 无横向溢出）
 - 真实在线一键热更新验收：`node scripts/upgrade-acceptance.mjs`（v1.7.0 → 合成 v1.7.1；验证同一页面在 DSH HMR 热替换后显示新版本、面板自动恢复、无整页刷新且 Matrix 状态保留；本轮未对生产执行）
-- v1.9.0 测试与打包证据目录：`evidence/v1.9.0/`（Host/UI 日志、真实隔离 auto-claim/auto-review 验收与包冒烟）；历史结果：`evidence/v1.8.0/`、`evidence/v1.7.0/`、`evidence/v1.7.1/`、`evidence/v1.6.1/`、`evidence/v1.6.0/`、`evidence/v1.5.5/`、`evidence/v1.5.4/`、`evidence/v1.5.3/`、`evidence/v1.5.2/`、`evidence/v1.5.1/`、`evidence/v1.5.0/`、`evidence/v1.4.1/`、`evidence/v1.4.0/`、`evidence/v1.3.1/`、`evidence/v1.3.0/`、`evidence/v1.2.12/`、`evidence/v1.2.11/`、`evidence/v1.2.10/`、`evidence/v1.2.9/`、`evidence/v1.2.8/`、`evidence/v1.2.7/`、`evidence/v1.2.6/`、`evidence/v1.2.5/`、`evidence/v1.2.4/`、`evidence/v1.2.3/`
+- v1.10.0 测试与打包证据目录：`evidence/v1.10.0/`（Host/UI 日志、真实隔离 auto-claim/auto-review 验收与包冒烟）；历史结果：`evidence/v1.8.0/`、`evidence/v1.7.0/`、`evidence/v1.7.1/`、`evidence/v1.6.1/`、`evidence/v1.6.0/`、`evidence/v1.5.5/`、`evidence/v1.5.4/`、`evidence/v1.5.3/`、`evidence/v1.5.2/`、`evidence/v1.5.1/`、`evidence/v1.5.0/`、`evidence/v1.4.1/`、`evidence/v1.4.0/`、`evidence/v1.3.1/`、`evidence/v1.3.0/`、`evidence/v1.2.12/`、`evidence/v1.2.11/`、`evidence/v1.2.10/`、`evidence/v1.2.9/`、`evidence/v1.2.8/`、`evidence/v1.2.7/`、`evidence/v1.2.6/`、`evidence/v1.2.5/`、`evidence/v1.2.4/`、`evidence/v1.2.3/`
 
-上述脚本在独立的临时 `DSH_HOME` 中安装候选 `1.9.0` tarball，并由测试辅助插件创建普通测试会话；测试模型是确定性的脚本化提供者，不是生产模型。v1.9.0 本轮实际运行 Host 全套、UI 全套、构建/检查、v1.9.0 安装包冒烟，以及真实隔离 DSH 0.4.0-alpha.1 下的 auto-claim 与 auto-review 验收；未重跑真实 Chromium 浏览器验收，历史浏览器/热更新/配置页脚本作为可选回归保留。本包的隔离验收没有修改生产默认模型和 Agent 预设，也没有安装到当前生产 web profile。
+上述脚本在独立的临时 `DSH_HOME` 中安装候选 `1.10.0` tarball，并由测试辅助插件创建普通测试会话；测试模型是确定性的脚本化提供者，不是生产模型。v1.10.0 本轮实际运行 Host 全套、UI 全套、构建/检查、v1.10.0 安装包冒烟，以及真实隔离 DSH 0.4.0-alpha.1 下的 member-provision、auto-claim 与 auto-review 验收；未重跑真实 Chromium 浏览器验收，历史浏览器/热更新/配置页脚本作为可选回归保留。本包的隔离验收没有修改生产默认模型和 Agent 预设，也没有安装到当前生产 web profile。
 
 ## 未在本次内容中验证的项目
 

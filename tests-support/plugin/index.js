@@ -199,6 +199,20 @@ function cookieValue(header, name) {
   return null
 }
 
+function workspaceMainDirectory(ctx, workspace) {
+  if (typeof workspace?.path === 'string' && workspace.path) return workspace.path
+  if (!workspace?.defaultEnvironmentId || !ctx.workspaceRegistry?.environments) return null
+  try {
+    const environments = ctx.workspaceRegistry.environments
+    if (typeof environments.mainDirectory === 'function') {
+      return environments.mainDirectory(workspace.defaultEnvironmentId) ?? null
+    }
+    return environments.get?.(workspace.defaultEnvironmentId)?.resources?.[0]?.path ?? null
+  } catch {
+    return null
+  }
+}
+
 function sendJson(response, status, body) {
   if (response.writableEnded) return
   response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
@@ -346,7 +360,7 @@ export async function apply(ctx) {
           sendJson(response, 200, {
             ok: true,
             workspaces: ctx.workspaceRegistry.list().map(workspace => ({
-              id: workspace.id, path: workspace.path, title: workspace.title,
+              id: workspace.id, path: workspaceMainDirectory(ctx, workspace), title: workspace.title,
               sessionIds: workspace.sessionIds,
             })),
           })
@@ -362,7 +376,7 @@ export async function apply(ctx) {
           sendJson(response, 200, {
             ok: true,
             workspace: {
-              id: workspace.id, path: workspace.path, title: workspace.title,
+              id: workspace.id, path: workspaceMainDirectory(ctx, workspace), title: workspace.title,
               sessionIds: workspace.sessionIds,
             },
           })

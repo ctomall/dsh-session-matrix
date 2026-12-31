@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.10.0 — 2026-12-31
+
+- 主控 `matrix_task action=split` 新增 `autoProvision: true`：按子任务 `requiredRole` 自动创建并绑定缺失成员，不再逐个调用 `matrix_member`；自动模式、主控专属，每次拆分最多新建/绑定 8 个成员。
+- 已有已绑定同职务成员直接复用；已有同职务未绑定席位直接创建会话并绑定到原席位；没有同职务席位时创建席位、会话与绑定；被接管席位、主控席位和带继承目标席位的父任务跳过。
+- 子任务可提供 `persona` 与 `agentPreset`；未提供 persona 时按职务和子任务标题/说明生成。新成员创建失败不回滚已创建的子任务；结果列表返回成功、复用、跳过和错误。
+- 自动创建的成员仍是独立普通 DSH 会话，不是子 Agent/子会话/Fork；子任务继续走职务匹配的自动领取，不改变任务汇报、评审和验收语义。
+- 兼容 DSH 0.4 工作区：`describeSessionWorkspace` 在 DSH 0.3 的 `workspace.path` 与新版的 `defaultEnvironmentId`/`environments.mainDirectory` 之间自动解析，会话任务入口继续按工作区精确匹配团体。
+- 测试：新增 `tests/v1100.test.mjs` 6 项（新建、复用、补绑未绑定席位、失败隔离、8 人上限、无角色/继承目标/无项目路径、DSH 0.4 工作区解析），Host 全套 147 项、UI 全套 20 项通过。设计说明见 `docs/AUTO-PROVISION-v1.10.0.md`。
+
 ## v1.9.0 — 2026-12-31
 
 - 任务新增可选 `requiredRole`，按席位标签匹配负责职务；owner 创建/更新/拆分、主控 `matrix_task create/split` 和任务页均可设置；未显式设置时展示回退到目标席位或标题前缀。

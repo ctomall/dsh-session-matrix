@@ -2,7 +2,7 @@
 
 DeepSeek Harness（DSH）的原生 Host + Web 插件：把独立的普通 DSH 会话绑定为平级席位，在一个项目内协调席位、消息、任务、资料和评审。
 
-当前版本为 **v1.9.0**，插件包名为 `@local/dsh-session-matrix`（`private: true`，未发布到 npm）。
+当前版本为 **v1.10.0**，插件包名为 `@local/dsh-session-matrix`（`private: true`，未发布到 npm）。
 
 > 本仓库是源码仓库，包含插件源码、Host/UI 测试、隔离验收脚本和插件文档。生产环境使用的 `evidence/`、本机 DSH profile、运行数据、构建产物和 tarball 不包含在仓库中；历史生产部署记录和内部运维资料也不包含在仓库中。
 
@@ -13,6 +13,13 @@ DeepSeek Harness（DSH）的原生 Host + Web 插件：把独立的普通 DSH �
 - 成员提交 `review` 时必须填写 `report` 完成汇报；汇报保存为 `task.reports`（最多 20 条），直接进入任务快照、主控看板、`matrix_state`、`matrix_board`、任务页、会话内任务入口和评审席自动通知。
 - 任务页显示负责职务、最新汇报和汇报历史；会话内任务入口显示职务、最新汇报和职务匹配的可领取提示，仍保持只读。
 - 同时支持 DSH `0.3.0-rc.2` 与 `0.4.0-alpha.1`。详细说明见 [docs/ROLE-REPORT-v1.9.0.md](docs/ROLE-REPORT-v1.9.0.md)。
+
+## v1.10.0 新增
+
+- 主控 `matrix_task action=split` 可设置 `autoProvision:true`，按子任务 `requiredRole` 自动创建或补绑缺失成员；已有已绑定同职务成员复用，已有同职务未绑定席位创建会话并绑定，每次拆分最多 8 个新成员。
+- 子任务可提供 `persona` 与 `agentPreset`；创建失败不回滚已创建的子任务。自动创建的成员仍是独立普通 DSH 会话，不是子 Agent；子任务继续走职务匹配自动领取。
+- 兼容 DSH 0.4 工作区：会话工作区目录从 `defaultEnvironmentId` / `environments.mainDirectory` 解析；同时保留 DSH 0.3 的 `workspace.path`。
+- 详细说明见 [docs/AUTO-PROVISION-v1.10.0.md](docs/AUTO-PROVISION-v1.10.0.md)。
 
 ## 功能
 
@@ -76,7 +83,7 @@ Host 测试（先完成上面的 `pnpm install`）：
 node --test tests/*.test.mjs
 ```
 
-当前基线：**141 项通过**。
+当前基线：**147 项通过**。
 
 Web UI 的 jsdom 渲染测试：
 

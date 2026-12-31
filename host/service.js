@@ -74,6 +74,7 @@ const TEXT_ATTACHMENT_TYPES = new Set([
 const TEXT_ATTACHMENT_SUFFIXES = ['.txt', '.md', '.markdown', '.csv', '.tsv', '.json', '.jsonl', '.ndjson', '.xml', '.yaml', '.yml', '.log', '.ini', '.toml']
 const MAX_PERSONA_CHARS = 8000
 const MAX_AGENT_PRESET_CHARS = 160
+const MAX_AUTO_PROVISION_PER_SPLIT = 8
 const TASK_TERMINAL_STATUSES = new Set(['done', 'cancelled', 'superseded'])
 const TASK_ACTIVE_WORK_STATUSES = new Set(['open', 'in_progress', 'blocked'])
 const TASK_STATUSES = ['open', 'in_progress', 'blocked', 'review', 'done', 'cancelled', 'superseded']
@@ -1459,11 +1460,129 @@ export class MatrixService {
       const text = typeof raw.text === 'string' ? normalizeText(raw.text, 'text', this.state.limits.maxMessageChars) : null
       const docRefs = raw.docRefs
       const requiredRole = optionalRole(raw.requiredRole, `subtasks[${index}].requiredRole`)
-      return { title, description, seatId, requiredRole, text, docRefs }
+      const persona = raw.persona == null || raw.persona === ''
+        ? null
+        : normalizeText(raw.persona, `subtasks[${index}].persona`, MAX_PERSONA_CHARS)
+      const agentPreset = raw.agentPreset == null || raw.agentPreset === ''
+        ? null
+        : normalizeText(raw.agentPreset, `subtasks[${index}].agentPreset`, MAX_AGENT_PRESET_CHARS)
+      return { title, description, seatId, requiredRole, persona, agentPreset, text, docRefs }
     })
   }
 
-  async _splitTask(task, rawSubtasks, { by, sessionId = null, turn = null, actorSeatId = null }) {
+  _autoProvisionPersona(role, plans, task = null) {
+    const titles = [...new Set((plans ?? []).map(plan => String(plan.title ?? '').trim()).filter(Boolean))].slice(0, 8)
+    const descriptions = (plans ?? [])
+      .map(plan => String(plan.description ?? '').trim())
+      .filter(Boolean)
+      .slice(0, 2)
+      .join('\n')
+      .slice(0, 1200)
+    const parent = task?.title ? `所属父任务：「${task.title}」。\n` : ''
+    const text = (
+      `你是本项目的「${role}」成员，负责「${role}」职务。\n${parent}`
+      + `当前拆分出的工作包括：${titles.join('；')}。\n`
+      + (descriptions ? `任务说明：\n${descriptions}\n` : '')
+      + '请先阅读 matrix_state 中的任务、资料和消息，完成主控分派的当前任务；'
+      + '遇到阻塞时使用 matrix_task action=report status=blocked 并填写 report 说明；'
+      + '完成任务时必须使用 matrix_task action=report status=review 并填写 report 完成汇报。'
+      + '不要修改其他席位、控制模式或配置。'
+    )
+    return text.slice(0, MAX_PERSONA_CHARS)
+  }
+
+  /**
+   * Split-time member provisioning is explicit and primary-only. It creates or
+   * binds one ordinary member for each missing requiredRole, never creates a
+   * child Agent, and leaves the resulting subtasks for the normal role-targeted
+   * auto-claim path. Existing unbound seats may be filled instead of duplicated.
+   */
+  async _autoProvisionSplitMembers({ plans, task, sessionId, turn, inheritedClaimSeatId }) {
+    const result = { requested: true, members: [], skipped: [] }
+    if (inheritedClaimSeatId) {
+      result.skipped.push({ role: null, reason: 'parent_claim_target' })
+      return result
+    }
+    const groups = new Map()
+    for (const plan of plans) {
+      if (plan.seat || !plan.requiredRole) continue
+      const key = normalizeRoleKey(plan.requiredRole)
+      if (!key) continue
+      const entry = groups.get(key) ?? { role: plan.requiredRole, plans: [], persona: null, agentPreset: null }
+      entry.plans.push(plan)
+      if (!entry.persona && plan.persona) entry.persona = plan.persona
+      if (!entry.agentPreset && plan.agentPreset) entry.agentPreset = plan.agentPreset
+      groups.set(key, entry)
+    }
+    if (!groups.size) {
+      result.skipped.push({ role: null, reason: 'no_required_roles' })
+      return result
+    }
+    let provisioned = 0
+    for (const entry of groups.values()) {
+      const roleInfo = { role: entry.role, taskTitles: entry.plans.map(plan => plan.title) }
+      const matching = this._seatsForRole(entry.role)
+      if (matching.length > 1) {
+        result.skipped.push({ ...roleInfo, reason: 'ambiguous_role_seat', seatIds: matching.map(seat => seat.id) })
+        continue
+      }
+      const seat = matching[0] ?? null
+      if (seat) {
+        if (seat.id === this.state.matrix.primarySeatId) {
+          result.skipped.push({ ...roleInfo, reason: 'primary_seat', seatId: seat.id })
+          continue
+        }
+        if (seat.held) {
+          result.skipped.push({ ...roleInfo, reason: 'seat_held', seatId: seat.id })
+          continue
+        }
+        const binding = this._activeBindingOf(seat)
+        if (binding) {
+          for (const plan of entry.plans) plan.autoSeat = seat
+          result.members.push({
+            ...roleInfo, status: 'existing', seatId: seat.id, label: seat.label,
+            sessionId: binding.sessionId, bindingId: binding.id,
+          })
+          continue
+        }
+      }
+      if (provisioned >= MAX_AUTO_PROVISION_PER_SPLIT) {
+        result.skipped.push({ ...roleInfo, reason: 'limit_reached', limit: MAX_AUTO_PROVISION_PER_SPLIT })
+        continue
+      }
+      provisioned += 1
+      const personaProvided = entry.persona ?? seat?.persona ?? null
+      const personaSource = entry.persona ? 'subtask' : (seat?.persona ? 'seat' : 'generated')
+      const persona = personaProvided ?? this._autoProvisionPersona(entry.role, entry.plans, task)
+      try {
+        const provisionedMember = await this._toolMember(sessionId, turn, {
+          action: 'create',
+          label: entry.role,
+          persona,
+          agentPreset: entry.agentPreset ?? undefined,
+          ...(seat ? { bindExistingSeat: true } : {}),
+        })
+        const boundSeat = this.state.seats.find(item => item.id === provisionedMember.seatId) ?? null
+        for (const plan of entry.plans) plan.autoSeat = boundSeat
+        result.members.push({
+          ...roleInfo, ...provisionedMember,
+          status: seat ? 'bound_existing' : 'created',
+          personaSource,
+        })
+      } catch (error) {
+        result.skipped.push({
+          ...roleInfo,
+          reason: 'provision_failed',
+          error: { code: error?.code ?? 'provision_failed', message: error?.message ?? String(error) },
+        })
+      }
+    }
+    return result
+  }
+
+  async _splitTask(task, rawSubtasks, {
+    by, sessionId = null, turn = null, actorSeatId = null, autoProvision = false,
+  }) {
     if (task.parentTaskId) {
       throw new MatrixError('task_has_parent', 'Only a top-level task can be split.', { taskId: task.id })
     }
@@ -1478,6 +1597,15 @@ export class MatrixService {
     }
     if (task.status === 'review') {
       throw new MatrixError('task_in_review', 'A task in review cannot be split; return it to in progress first.', { taskId: task.id })
+    }
+    if (autoProvision && by !== 'agent') {
+      throw new MatrixError('permission_denied', 'Only the primary seat may auto-provision members while splitting.')
+    }
+    if (autoProvision && !this.projectPath) {
+      throw new MatrixError('project_not_configured', 'This group has no project directory for new members.')
+    }
+    if (autoProvision && !this.bridge?.createProjectSession) {
+      throw new MatrixError('session_creation_unavailable', 'Member session creation is not available in this DSH build.')
     }
     const specs = this._normalizeSubtasks(rawSubtasks)
     const inheritedClaimSeatId = task.claimSeatId ?? null
@@ -1498,6 +1626,11 @@ export class MatrixService {
       }
       return { ...spec, seat, binding, docRefs, index }
     })
+    const autoProvisionResult = autoProvision
+      ? await this._autoProvisionSplitMembers({
+          plans, task, sessionId, turn, inheritedClaimSeatId,
+        })
+      : null
     const now = nowIso(this.clock)
     const supersededAssignments = []
     const cancelledQueuedMessages = []
@@ -1536,7 +1669,7 @@ export class MatrixService {
         title: plan.title, description: plan.description,
         dependencies: [...task.dependencies],
         requiredRole: plan.requiredRole ?? (plan.seat ? null : task.requiredRole ?? null),
-        claimSeatId: plan.seat?.id ?? inheritedClaimSeatId,
+        claimSeatId: plan.seat?.id ?? plan.autoSeat?.id ?? inheritedClaimSeatId,
         parentTaskId: task.id, subtaskOrder: plan.index + 1,
       })
       this._audit('task.created', by === 'owner' ? 'owner' : 'agent', {
@@ -1550,6 +1683,13 @@ export class MatrixService {
       supersededAssignments,
       cancelledQueuedMessages,
       uncancelledMessages,
+      autoProvision: autoProvisionResult
+        ? {
+            requested: true,
+            members: autoProvisionResult.members.length,
+            skipped: autoProvisionResult.skipped.length,
+          }
+        : null,
     })
     const results = []
     for (const { plan, child } of created) {
@@ -1558,6 +1698,8 @@ export class MatrixService {
         status: child.status, acceptance: child.acceptance, version: child.version,
         parentTaskId: task.id, subtaskOrder: child.subtaskOrder,
         seatId: plan.seat?.id ?? null,
+        requiredRole: child.requiredRole ?? null,
+        autoProvisionedSeatId: plan.autoSeat?.id ?? null,
       }
       if (!plan.seat) {
         results.push(base)
@@ -1608,6 +1750,7 @@ export class MatrixService {
       supersededAssignments,
       cancelledQueuedMessages,
       uncancelledMessages,
+      ...(autoProvisionResult ? { autoProvision: autoProvisionResult } : {}),
     }
   }
 
@@ -3965,13 +4108,28 @@ export class MatrixService {
     if (!this.bridge?.createProjectSession) {
       throw new MatrixError('session_creation_unavailable', 'Member session creation is not available in this DSH build.')
     }
-    const label = normalizeText(args.label, 'label', 80)
+    let label = normalizeText(args.label, 'label', 80)
     const existing = this.state.seats.find(item => String(item.label ?? '').trim().toLowerCase() === label.toLowerCase())
     if (existing) {
-      throw new MatrixError('seat_label_in_use', `A seat labeled "${label}" already exists.`, {
-        seatId: existing.id,
-        bound: !!this._activeBindingOf(existing),
-      })
+      if (args.bindExistingSeat !== true) {
+        throw new MatrixError('seat_label_in_use', `A seat labeled "${label}" already exists.`, {
+          seatId: existing.id,
+          bound: !!this._activeBindingOf(existing),
+        })
+      }
+      if (existing.id === primaryId) {
+        throw new MatrixError('invalid_target', 'The primary seat cannot be provisioned as a member.', { seatId: existing.id })
+      }
+      if (existing.held) {
+        throw new MatrixError('seat_held', 'The existing seat is held by the owner.', { seatId: existing.id })
+      }
+      if (this._activeBindingOf(existing)) {
+        throw new MatrixError('seat_label_in_use', `A seat labeled "${label}" already exists.`, {
+          seatId: existing.id,
+          bound: true,
+        })
+      }
+      label = String(existing.label ?? label).trim()
     }
     const persona = normalizeText(args.persona, 'persona', MAX_PERSONA_CHARS)
     const agentPreset = args.agentPreset == null || String(args.agentPreset).trim() === ''
@@ -3992,13 +4150,20 @@ export class MatrixService {
       throw new MatrixError('session_already_bound', 'The new session is already bound elsewhere.')
     }
     const now = nowIso(this.clock)
-    const newSeat = {
+    const newSeat = existing ?? {
       id: newId('seat'), label, held: false, activeBindingId: null, bindingEpoch: 0,
       createdAt: now, createdBy: 'agent', createdBySeatId: seat.id,
       persona, agentPreset: created.agentPreset ?? agentPreset ?? null,
     }
-    this.state.seats.push(newSeat)
-    newSeat.bindingEpoch = 1
+    if (existing) {
+      newSeat.persona = persona
+      newSeat.agentPreset = created.agentPreset ?? agentPreset ?? newSeat.agentPreset ?? null
+      newSeat.bindingEpoch = (newSeat.bindingEpoch ?? 0) + 1
+      newSeat.activeBindingId = null
+    } else {
+      this.state.seats.push(newSeat)
+      newSeat.bindingEpoch = 1
+    }
     const binding = {
       id: newId('binding'), seatId: newSeat.id, sessionId: newSessionId,
       bindingEpoch: newSeat.bindingEpoch, createdAt: now, endedAt: null,
@@ -4013,6 +4178,7 @@ export class MatrixService {
       bindingId: binding.id,
       agentPreset: newSeat.agentPreset,
       personaChars: persona.length,
+      reusedSeat: !!existing,
       workspaceId: created.workspaceId ?? null,
       titleApplied: !!created.titleApplied,
     })
@@ -4027,8 +4193,9 @@ export class MatrixService {
       seatId: newSeat.id,
       label,
       persona,
-      createdBy: 'agent',
+      createdBy: newSeat.createdBy ?? 'agent',
       createdBySeatId: seat.id,
+      reusedSeat: !!existing,
       agentPreset: newSeat.agentPreset,
       sessionId: newSessionId,
       bindingId: binding.id,
@@ -4112,6 +4279,7 @@ export class MatrixService {
       const task = this._taskById(args.taskId)
       return await this._splitTask(task, args.subtasks, {
         by: 'agent', sessionId, turn, actorSeatId: seat.id,
+        autoProvision: args.autoProvision === true,
       })
     }
     if (action === 'dispatch' || action === 'reassign') {

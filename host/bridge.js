@@ -194,10 +194,31 @@ export class DshBridge {
       return {
         id: workspace.id,
         title: workspace.title ?? null,
-        path: workspace.path ?? null,
+        path: this.workspaceMainDirectory(workspace, registry),
       }
     }
     return null
+  }
+
+  /**
+   * DSH 0.3 stored a workspace's directory directly. DSH 0.4 moved it to the
+   * default environment, so resolve both shapes without guessing from a
+   * session's cwd.
+   */
+  workspaceMainDirectory(workspace, registry = this.ctx.get('workspaceRegistry')) {
+    if (typeof workspace?.path === 'string' && workspace.path) return workspace.path
+    if (!workspace?.defaultEnvironmentId || !registry?.environments) return null
+    try {
+      if (typeof registry.environments.mainDirectory === 'function') {
+        const path = registry.environments.mainDirectory(workspace.defaultEnvironmentId)
+        return typeof path === 'string' && path ? path : null
+      }
+      const environment = registry.environments.get?.(workspace.defaultEnvironmentId)
+      const path = environment?.resources?.[0]?.path
+      return typeof path === 'string' && path ? path : null
+    } catch {
+      return null
+    }
   }
 
   async listAgentPresets() {
